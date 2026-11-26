@@ -475,7 +475,7 @@ class AIService:
                             "model": model,
                             "messages": messages,
                             "stream": False,
-                            "max_tokens": self.settings.ai_max_tokens,
+                            ("max_completion_tokens" if model.startswith(("gpt-5", "gpt-6")) else "max_tokens"): self.settings.ai_max_tokens,
                         }
                         if use_logprobs:
                             request_body["logprobs"] = True
@@ -795,8 +795,8 @@ class AIService:
                             "model": endpoint.text_model,
                             "messages": messages,
                             "stream": False,
-                            "temperature": 0.4,
-                            "max_tokens": self.settings.ai_max_tokens,
+                            **({} if endpoint.text_model.startswith(("gpt-5", "gpt-6")) else {"temperature": 0.4}),
+                            ("max_completion_tokens" if endpoint.text_model.startswith(("gpt-5", "gpt-6")) else "max_tokens"): self.settings.ai_max_tokens,
                         }
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
