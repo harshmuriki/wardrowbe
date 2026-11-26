@@ -143,6 +143,10 @@ def _response_rejects_logprobs(response: httpx.Response) -> bool:
     return response.status_code in (400, 403) and _message_rejects_logprobs(response.text)
 
 
+def _is_gpt5_family(model: str) -> bool:
+    return model.startswith(("gpt-5", "gpt-6"))
+
+
 def _message_rejects_max_tokens(message: str) -> bool:
     # A server that accepts the field but finds the value too large also names max_tokens.
     # Renaming the field would not help there, so only an unsupported field counts.
@@ -544,7 +548,11 @@ class AIService:
             logger.info(f"Trying AI endpoint for {task_name}: {endpoint.name}")
             model = endpoint.vision_model if use_vision_model else endpoint.text_model
             use_logprobs = request_logprobs
-            token_limit_param = "max_tokens"
+            # GPT-5-family models only take max_completion_tokens; others start on max_tokens and
+            # fall back below if the provider rejects it.
+            token_limit_param = (
+                "max_completion_tokens" if _is_gpt5_family(model) else "max_tokens"
+            )
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
             # Per endpoint: the next one may well take every photo, while one that refused
@@ -925,7 +933,9 @@ class AIService:
         for endpoint in self._endpoints:
             logger.info(f"Trying text generation via {endpoint.name}")
 
-            token_limit_param = "max_tokens"
+            token_limit_param = (
+                "max_completion_tokens" if _is_gpt5_family(endpoint.text_model) else "max_tokens"
+            )
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
 
@@ -937,7 +947,8 @@ class AIService:
                             "model": endpoint.text_model,
                             "messages": messages,
                             "stream": False,
-                            "temperature": 0.4,
+                            # GPT-5-family models reject a custom temperature.
+                            **({} if _is_gpt5_family(endpoint.text_model) else {"temperature": 0.4}),
                             token_limit_param: self.settings.ai_max_tokens,
                         }
                         if use_reasoning_effort and current_reasoning_effort:
