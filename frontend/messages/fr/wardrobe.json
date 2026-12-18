@@ -381,6 +381,7 @@
   "title": "Ma Garde-robe",
   "uploadQueue": {
     "remaining": "{count, plural, one {# photo en cours d’import en arrière-plan} other {# photos en cours d’import en arrière-plan}}",
+    "progress": "{uploaded} sur {total} envoyées",
     "keepTabOpen": "Gardez cet onglet ouvert jusqu’à la fin",
     "cancel": "Tout annuler",
     "storageNotPersisted": "Votre navigateur peut effacer les photos en attente si vous quittez la page avant la fin",

@@ -443,6 +443,87 @@ describe('failure classification', () => {
     ])
   })
 
+  it('halves a batch a proxy rejects with 413 until each request fits', async () => {
+    await enqueueFiles(
+      [makeFile('a.jpg'), makeFile('b.jpg'), makeFile('c.jpg'), makeFile('d.jpg')],
+      false
+    )
+    vi.mocked(fetch).mockReset()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const names = ((init as RequestInit).body as FormData)
+        .getAll('images')
+        .map((f) => (f as File).name)
+      if (names.length > 2) return jsonResponse({}, false, 413)
+      return jsonResponse({
+        total: names.length,
+        successful: names.length,
+        failed: 0,
+        results: names.map((filename) => ({ filename, success: true })),
+      })
+    })
+
+    await manager.startDrain()
+
+    expect(await getPendingUploads()).toHaveLength(0)
+    // one rejected request of 4, then two of 2
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('fails only the file that is still too large on its own after a 413 split', async () => {
+    await enqueueFiles([makeFile('ok.jpg'), makeFile('huge.jpg')], false)
+    vi.mocked(fetch).mockReset()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const names = ((init as RequestInit).body as FormData)
+        .getAll('images')
+        .map((f) => (f as File).name)
+      if (names.includes('huge.jpg')) return jsonResponse({}, false, 413)
+      return jsonResponse({
+        total: 1,
+        successful: 1,
+        failed: 0,
+        results: [{ filename: names[0], success: true }],
+      })
+    })
+
+    await manager.startDrain()
+
+    const state = await manager.getState()
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(state.remaining).toBe(0)
+    expect(state.terminalRecords).toEqual([
+      expect.objectContaining({ filename: 'huge.jpg', errorCode: 'too_large', retryable: false }),
+    ])
+  })
+
+  it('counts uploaded photos live while the rest of the import is still queued', async () => {
+    // A byte budget of 15MB puts each 10MB file in its own request.
+    await enqueueFiles(
+      [makeSizedFile('a.jpg', 10 * 1024 * 1024), makeSizedFile('b.jpg', 10 * 1024 * 1024)],
+      false
+    )
+    vi.mocked(fetch).mockReset()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const names = ((init as RequestInit).body as FormData)
+        .getAll('images')
+        .map((f) => (f as File).name)
+      return jsonResponse({
+        total: names.length,
+        successful: names.length,
+        failed: 0,
+        results: names.map((filename) => ({ filename, success: true })),
+      })
+    })
+    const seen: Array<[number, number]> = []
+    const unsubscribe = manager.subscribe((s) => seen.push([s.uploaded, s.remaining]))
+
+    await manager.startDrain()
+    unsubscribe()
+
+    expect(seen).toContainEqual([1, 1])
+    // reset once the import is done, so the next one counts from zero
+    expect((await manager.getState()).uploaded).toBe(0)
+  })
+
   it('retryAll resends only the retryable failures', async () => {
     await enqueueFiles([makeFile('big.jpg'), makeFile('flaky.jpg')], false)
     vi.mocked(fetch).mockReset()

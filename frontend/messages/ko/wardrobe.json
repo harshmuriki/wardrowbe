@@ -381,6 +381,7 @@
   "title": "내 옷장",
   "uploadQueue": {
     "remaining": "{count, plural, other {사진 #장을 백그라운드에서 업로드 중이에요}}",
+    "progress": "{total}장 중 {uploaded}장 업로드됨",
     "keepTabOpen": "완료될 때까지 이 탭을 열어 두세요",
     "cancel": "모두 취소",
     "storageNotPersisted": "완료되기 전에 페이지를 벗어나면 대기 중인 사진이 삭제될 수 있어요",

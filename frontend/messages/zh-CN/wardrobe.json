@@ -381,6 +381,7 @@
   "title": "我的衣柜",
   "uploadQueue": {
     "remaining": "{count, plural, one {# 张照片正在后台上传} other {# 张照片正在后台上传}}",
+    "progress": "已上传 {uploaded}/{total}",
     "keepTabOpen": "完成前请保持此标签页打开",
     "cancel": "全部取消",
     "storageNotPersisted": "如果在完成前离开此页面，浏览器可能会清除排队中的照片",

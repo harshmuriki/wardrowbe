@@ -381,6 +381,7 @@
   "title": "マイワードローブ",
   "uploadQueue": {
     "remaining": "{count, plural, one {# 枚の写真をバックグラウンドでアップロード中} other {# 枚の写真をバックグラウンドでアップロード中}}",
+    "progress": "{total} 枚中 {uploaded} 枚をアップロード済み",
     "keepTabOpen": "完了するまでこのタブを開いたままにしてください",
     "cancel": "すべてキャンセル",
     "storageNotPersisted": "完了前にページを移動すると、待機中の写真がブラウザから消去される場合があります",

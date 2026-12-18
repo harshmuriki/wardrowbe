@@ -44,6 +44,7 @@ import {
 import { translateCode, type ErrorTranslator } from '@/lib/errors';
 import { useClothingTypes, useClothingColors } from '@/lib/hooks/use-translated-constants';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image-types';
+import { compressImage } from '@/lib/image-compress';
 import { useTranslations } from 'next-intl';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 
@@ -143,7 +144,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     if (!file) return;
 
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('image', await compressImage(file));
     // Type is optional - AI will detect if not provided
     if (type) formData.append('type', type);
     if (name) formData.append('name', name);

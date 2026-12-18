@@ -381,6 +381,7 @@
   "title": "Mein Kleiderschrank",
   "uploadQueue": {
     "remaining": "{count, plural, one {# Foto wird im Hintergrund hochgeladen} other {# Fotos werden im Hintergrund hochgeladen}}",
+    "progress": "{uploaded} von {total} hochgeladen",
     "keepTabOpen": "Lass diesen Tab geöffnet, bis der Vorgang abgeschlossen ist",
     "cancel": "Alle abbrechen",
     "storageNotPersisted": "Dein Browser löscht eingereihte Fotos möglicherweise, wenn du die Seite verlässt, bevor der Vorgang abgeschlossen ist",

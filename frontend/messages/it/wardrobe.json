@@ -381,6 +381,7 @@
   "title": "Il mio guardaroba",
   "uploadQueue": {
     "remaining": "{count, plural, one {# foto in caricamento in background} other {# foto in caricamento in background}}",
+    "progress": "{uploaded} di {total} caricate",
     "keepTabOpen": "Tieni aperta questa scheda fino al termine",
     "cancel": "Annulla tutto",
     "storageNotPersisted": "Il browser potrebbe eliminare le foto in coda se lasci la pagina prima del termine",

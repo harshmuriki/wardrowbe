@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { useFeatures } from '@/lib/hooks/use-features';
 import * as uploadManager from '@/lib/upload-manager';
 import { getPendingUploads } from '@/lib/upload-queue';
@@ -79,13 +80,24 @@ export function UploadQueueIndicator() {
     <div className="fixed bottom-20 right-4 lg:bottom-4 z-50 w-full max-w-xs">
       <div className="rounded-lg border bg-card p-3 shadow-lg space-y-2">
         {state.remaining > 0 && (
-          <div className="flex items-center gap-2">
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-            <span className="text-sm">
-              {resumedRef.current
-                ? t('resuming', { count: state.remaining })
-                : t('remaining', { count: state.remaining })}
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+              <span className="text-sm">
+                {resumedRef.current
+                  ? t('resuming', { count: state.remaining })
+                  : t('remaining', { count: state.remaining })}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Progress
+                value={(state.uploaded / (state.uploaded + state.remaining)) * 100}
+                className="h-1.5"
+              />
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {t('progress', { uploaded: state.uploaded, total: state.uploaded + state.remaining })}
+              </span>
+            </div>
           </div>
         )}
         {state.remaining > 0 && (

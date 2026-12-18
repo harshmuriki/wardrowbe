@@ -381,6 +381,7 @@
   "title": "My Wardrobe",
   "uploadQueue": {
     "remaining": "{count, plural, one {# photo uploading in the background} other {# photos uploading in the background}}",
+    "progress": "{uploaded} of {total} uploaded",
     "keepTabOpen": "Keep this tab open until this finishes",
     "cancel": "Cancel all",
     "storageNotPersisted": "Your browser may clear queued photos if you navigate away before this finishes",
