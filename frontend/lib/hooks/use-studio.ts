@@ -49,7 +49,6 @@ export function useCreateWoreInstead(originalOutfitId: string) {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(originalOutfitId) });
       qc.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
       qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
-      qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
       qc.invalidateQueries({ queryKey: queryKeys.learning.all });
       invalidateEveryItemWearCache(qc);
     },
@@ -96,6 +95,7 @@ export function usePatchOutfit() {
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
+      qc.invalidateQueries({ queryKey: queryKeys.pairings.all });
     },
   });
 }

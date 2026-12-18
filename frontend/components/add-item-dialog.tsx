@@ -318,7 +318,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                   <img
                     src={preview}
                     alt={t('previewAlt')}
-                    className="w-full h-48 object-cover rounded-lg"
+                    className="w-full h-48 object-contain rounded-lg bg-muted"
                   />
                   <Button
                     type="button"
@@ -326,6 +326,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                     size="icon"
                     className="absolute top-2 right-2 h-8 w-8"
                     onClick={clearSingleFile}
+                    aria-label={t('removePhoto')}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -469,7 +470,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                             <img
                               src={f.preview}
                               alt={f.file.name}
-                              className="w-full aspect-square object-cover rounded-md"
+                              className="w-full aspect-square object-contain rounded-md bg-muted"
                             />
                             <Button
                               type="button"
@@ -477,6 +478,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                               size="icon"
                               className="absolute top-1 right-1 h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
                               onClick={() => removeBulkFile(f.id)}
+                              aria-label={t('bulk.removeImage', { name: f.file.name })}
                             >
                               <X className="h-3 w-3" />
                             </Button>

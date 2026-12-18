@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ItemDetailDialog } from '@/components/item-detail-dialog'
+import { emptyApiGet } from './api-mocks'
 import { ApiError, api } from '@/lib/api'
 import { createQueryClient } from '@/lib/query-client'
 import type { Item } from '@/lib/types'
@@ -92,7 +93,7 @@ async function save() {
 describe('editing an item with the tag editor', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()
-    vi.mocked(api.get).mockResolvedValue([])
+    vi.mocked(api.get).mockImplementation(emptyApiGet)
     vi.mocked(api.patch).mockReset()
     vi.mocked(api.patch).mockResolvedValue(item)
     vi.mocked(toast.error).mockClear()
@@ -351,5 +352,43 @@ describe('editing an item with the tag editor', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(toast.error).toHaveBeenCalledTimes(1)
     expect(toast.error).toHaveBeenCalledWith(labels.actions.saveError)
+  })
+})
+
+describe('item detail icon-only buttons', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockImplementation(emptyApiGet)
+  })
+
+  it('names the toolbar buttons with aria-label, not only a tooltip', async () => {
+    renderDialog()
+    await screen.findByTitle(labels.titles.findMatchingOutfits)
+    for (const name of [
+      labels.titles.toggleFavorite,
+      labels.titles.findMatchingOutfits,
+      labels.titles.suggestOutfit,
+      labels.titles.rotateLeft,
+      labels.titles.rotateRight,
+      labels.titles.replaceImage,
+      labels.titles.splitPhoto,
+      labels.actions.editItem,
+    ]) {
+      expect(screen.getByTitle(name)).toHaveAttribute('aria-label', name)
+    }
+  })
+})
+
+describe('item detail main photo', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockResolvedValue([])
+  })
+
+  it('shows the whole photo instead of cropping a tall garment', () => {
+    renderDialog()
+    const photo = screen.getByAltText('Oxford')
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('object-cover')
   })
 })

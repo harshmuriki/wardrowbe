@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import {
@@ -15,15 +15,26 @@ import {
 } from '@/lib/api';
 import { networkErrorCode } from '@/lib/errors';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
-import { Item, ItemListResponse, ItemFilter, WashHistoryEntry, ItemImage, TaggingProgress } from '@/lib/types';
+import {
+  Item,
+  ItemListResponse,
+  ItemFilter,
+  WashHistoryEntry,
+  ItemImage,
+  RemoveBackgroundQueuedResponse,
+  TaggingProgress,
+} from '@/lib/types';
 import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
 import { chunkArray } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
 import { startDrain } from '@/lib/upload-manager';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import {
+  invalidateDeletedItemCaches,
   invalidateItemCaches,
+  invalidateItemListCaches,
   invalidateItemWearCaches,
+  invalidateItemPhotoViews,
   invalidatePrimaryImageQueries,
 } from '@/lib/hooks/cache-invalidation';
 import { processingPollInterval } from '@/lib/hooks/query-timing';
@@ -102,6 +113,22 @@ export function useItemPages(filters: ItemFilter, pageCount: number, pageSize = 
   });
 }
 
+export function usePhotoJobRefresh(items: Item[] | undefined) {
+  const queryClient = useQueryClient();
+  const runningPhotoJobs = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!items) return;
+    const finished = items.some(
+      (item) => item.status !== 'processing' && runningPhotoJobs.current.has(item.id)
+    );
+    runningPhotoJobs.current = new Set(
+      items.filter((item) => item.status === 'processing' && item.processing_kind).map((item) => item.id)
+    );
+    if (finished) invalidateItemPhotoViews(queryClient);
+  }, [items, queryClient]);
+}
+
 export function useTaggingProgress() {
   const { status } = useSession();
   useSetTokenIfAvailable();
@@ -126,6 +153,8 @@ export function useItem(itemId: string) {
     queryKey: queryKeys.item(itemId),
     queryFn: () => api.get<Item>(`/items/${itemId}`),
     enabled: !!itemId && status !== 'loading',
+    refetchInterval: (query) =>
+      query.state.data?.status === 'processing' ? processingPollInterval(true) : false,
   });
 }
 
@@ -162,7 +191,7 @@ export function useCreateItem() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -233,10 +262,21 @@ export function useRemoveBackground() {
   return useMutation({
     mutationFn: async ({ id, bg_color }: { id: string; bg_color?: string }) => {
       applySessionToken(session);
-      return api.post<Item>(`/items/${id}/remove-background`, { bg_color: bg_color ?? '#FFFFFF' });
+      return api.post<RemoveBackgroundQueuedResponse>(`/items/${id}/remove-background`, {
+        bg_color: bg_color ?? '#FFFFFF',
+      });
     },
-    onSuccess: (_, variables) => {
-      invalidatePrimaryImageQueries(queryClient, variables.id);
+    // The photo only changes when the image worker finishes; the caller refreshes image queries then.
+    onSuccess: (_, { id }) => {
+      const markQueued = (item: Item): Item =>
+        item.id === id
+          ? { ...item, status: 'processing', processing_kind: 'background_removal' }
+          : item;
+      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) =>
+        old?.items ? { ...old, items: old.items.map(markQueued) } : old
+      );
+      queryClient.setQueryData<Item>(queryKeys.item(id), (old) => old && markQueued(old));
+      invalidateItemCaches(queryClient, id);
     },
   });
 }
@@ -330,9 +370,7 @@ export function useDeleteItem() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+      invalidateDeletedItemCaches(queryClient);
     },
   });
 }
@@ -346,8 +384,8 @@ export function useArchiveItem() {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/archive`, { reason });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    onSuccess: (_, { id }) => {
+      invalidateItemCaches(queryClient, id);
     },
   });
 }
@@ -395,8 +433,7 @@ export function useLogWash() {
       return api.post<Item>(`/items/${id}/wash`, { washed_at, method, notes });
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.item(variables.id) });
+      invalidateItemCaches(queryClient, variables.id);
       queryClient.invalidateQueries({ queryKey: queryKeys.washHistory(variables.id) });
     },
   });
@@ -585,8 +622,8 @@ export function useReanalyzeItem() {
         `/items/${id}/analyze${replace ? '?replace=true' : ''}`
       );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    onSuccess: (_, target) => {
+      invalidateItemCaches(queryClient, typeof target === 'string' ? target : target.id);
     },
   });
 }
@@ -600,8 +637,8 @@ export function useCancelAnalysis() {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/cancel-analysis`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    onSuccess: (_, id) => {
+      invalidateItemCaches(queryClient, id);
     },
   });
 }
@@ -757,9 +794,7 @@ export function useBulkDeleteItems() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+      invalidateDeletedItemCaches(queryClient);
     },
   });
 }
@@ -836,8 +871,7 @@ export function useBulkReanalyzeItems() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -861,7 +895,7 @@ export function useBulkCancelAnalysis() {
       );
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.taggingProgress });
     },
   });
@@ -921,7 +955,7 @@ export function useBulkRotateItems() {
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -1001,8 +1035,7 @@ export function useBulkRemoveBackgroundItems() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -1247,7 +1280,7 @@ export function useBulkCreateItems() {
       setUploadProgress(0);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
     onSettled: () => {
       setUploadProgress(0);

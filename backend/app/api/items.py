@@ -1,12 +1,14 @@
 import asyncio
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
 from arq import create_pool
 from arq.jobs import Job
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy import case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,6 +48,7 @@ from app.schemas.item import (
     BulkUploadResponse,
     BulkUploadResult,
     ItemCreate,
+    ItemExportRequest,
     ItemFilter,
     ItemImageResponse,
     ItemListResponse,
@@ -53,18 +56,27 @@ from app.schemas.item import (
     ItemUpdate,
     LogWashRequest,
     LogWearRequest,
+    RemoveBackgroundQueuedResponse,
     RemoveBackgroundRequest,
     ReorderImagesRequest,
     TaggingProgressResponse,
     WashHistoryResponse,
     failure_reason,
 )
+from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
-from app.services.item_service import ItemService, TagVocabularyError
+from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
-from app.utils.errors import CodedHTTPException, http_error
+from app.utils.errors import CodedHTTPException, CodedValueError, http_error
+from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import (
+    WashDateInFutureError,
+    WornDateInFutureError,
+    get_user_today,
+    resolve_wash_date,
+    resolve_worn_date,
+)
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.settings import get_redis_settings
@@ -127,6 +139,11 @@ async def _resolve_bulk_item_ids(
     next_cursor = item_ids[-1] if has_more and item_ids else None
     logger.info(f"Bulk {action} select_all: {len(item_ids)} items, has_more={has_more}")
     return item_ids, next_cursor, has_more
+
+
+def _refuse_archived(item: ClothingItem) -> None:
+    if item.is_archived:
+        raise CodedHTTPException(status.HTTP_409_CONFLICT, "ITEM_ARCHIVED", "Item is archived")
 
 
 async def _read_image_or_413(image: UploadFile) -> bytes:
@@ -201,6 +218,17 @@ async def create_item(
     favorite: bool = Form(False),
     skip_ai: bool = Form(False),
 ) -> ItemResponse:
+    item_data = ItemCreate(
+        type=type or "unknown",
+        subtype=subtype,
+        name=name,
+        brand=brand,
+        notes=notes,
+        colors=colors.split(",") if colors else None,
+        primary_color=primary_color,
+        favorite=favorite,
+    )
+
     # Validate and process image
     image_service = ImageService()
     item_service = ItemService(db)
@@ -240,21 +268,6 @@ async def create_item(
         )
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
-
-    # Parse colors from comma-separated string
-    color_list = colors.split(",") if colors else None
-
-    # Create item - use "unknown" if type not provided (AI will detect)
-    item_data = ItemCreate(
-        type=type or "unknown",
-        subtype=subtype,
-        name=name,
-        brand=brand,
-        notes=notes,
-        colors=color_list,
-        primary_color=primary_color,
-        favorite=favorite,
-    )
 
     item = await item_service.create(
         user_id=current_user.id,
@@ -604,6 +617,9 @@ async def bulk_analyze_items(
             continue
         items_to_process.append(item)
 
+    archived_count = sum(1 for item in items_to_process if item.is_archived)
+    items_to_process = [item for item in items_to_process if not item.is_archived]
+
     if not settings.effective_ai_vision_enabled:
         for item in items_to_process:
             item.status = ItemStatus.ready
@@ -614,6 +630,7 @@ async def bulk_analyze_items(
         return BulkAnalyzeResponse(
             queued=0,
             failed=failed,
+            skipped=archived_count,
             errors=errors,
             next_cursor=next_cursor,
             has_more=has_more,
@@ -642,7 +659,7 @@ async def bulk_analyze_items(
         for item in items_to_process
         if item.id not in already_processing_ids and item.status != ItemStatus.error
     ]
-    skipped = len(already_processing_ids)
+    skipped = len(already_processing_ids) + archived_count
 
     # Batched atomic claim - one round trip, not one UPDATE per item - for every
     # error-status candidate at once. Unclaimed candidates still genuinely in
@@ -767,7 +784,11 @@ async def bulk_cancel_analysis(
 
     # Only items still `processing` have anything in flight to abort; anything
     # else (ready, error) is reported as skipped rather than an error.
-    processing_items = [item for item in items_to_process if item.status == ItemStatus.processing]
+    processing_items = [
+        item
+        for item in items_to_process
+        if item.status == ItemStatus.processing and not item.is_archived
+    ]
     skipped = len(items_to_process) - len(processing_items)
 
     if not processing_items:
@@ -813,7 +834,11 @@ async def bulk_cancel_analysis(
     processing_ids = [item.id for item in processing_items]
     result = await db.execute(
         update(ClothingItem)
-        .where(ClothingItem.id.in_(processing_ids), ClothingItem.status == ItemStatus.processing)
+        .where(
+            ClothingItem.id.in_(processing_ids),
+            ClothingItem.status == ItemStatus.processing,
+            ClothingItem.is_archived.is_(False),
+        )
         .values(
             status=ItemStatus.ready,
             ai_job_id=None,
@@ -832,6 +857,75 @@ async def bulk_cancel_analysis(
     )
 
 
+@dataclass
+class _ImageJobOutcome:
+    queued: int = 0
+    failed: int = 0
+    refused: int = 0
+    errors: list[str] = field(default_factory=list)
+
+
+async def _queue_image_jobs(
+    db: AsyncSession,
+    item_service: ItemService,
+    user_id: UUID,
+    item_ids: list[UUID],
+    kind: ProcessingKind,
+    job_name: str,
+    job_args: tuple,
+    label: str,
+) -> _ImageJobOutcome:
+    outcome = _ImageJobOutcome()
+    claims: list[tuple[UUID, ImageJobClaim]] = []
+    for item_id in item_ids:
+        claim = await item_service.claim_for_image_job(item_id, user_id, kind)
+        if claim is None:
+            outcome.refused += 1
+        else:
+            claims.append((item_id, claim))
+    await db.commit()
+    if not claims:
+        return outcome
+
+    redis = None
+    try:
+        redis = await create_pool(get_redis_settings())
+    except Exception as e:
+        logger.error(f"Failed to connect to Redis for bulk {job_name}: {e}")
+        for item_id, claim in claims:
+            await item_service.release_image_job_claim(item_id, claim)
+        await db.commit()
+        raise CodedHTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "JOB_QUEUE_UNAVAILABLE",
+            "Failed to connect to job queue",
+        ) from None
+
+    try:
+        for item_id, claim in claims:
+            try:
+                job = await redis.enqueue_job(
+                    job_name,
+                    str(item_id),
+                    *job_args,
+                    _job_id=claim.job_id,
+                    _queue_name=IMAGE_QUEUE,
+                    final_status=claim.final_status.value,
+                )
+                if job is None:
+                    raise RuntimeError("enqueue_job returned None")
+                outcome.queued += 1
+            except Exception as e:
+                logger.error(f"Failed to queue {job_name} for {item_id}: {e}")
+                outcome.errors.append(f"Failed to queue {label} for item {item_id}")
+                await item_service.release_image_job_claim(item_id, claim)
+                outcome.failed += 1
+        await db.commit()
+    finally:
+        await redis.aclose()
+    return outcome
+
+
 @router.post("/bulk/rotate", response_model=BulkRotateResponse)
 async def bulk_rotate_items(
     request: BulkRotateRequest,
@@ -839,7 +933,6 @@ async def bulk_rotate_items(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> BulkRotateResponse:
     item_service = ItemService(db)
-    queued = 0
     failed = 0
     errors: list[str] = []
 
@@ -865,63 +958,55 @@ async def bulk_rotate_items(
     # rotating it now would interleave two _save_all_sizes passes over the same
     # three files, so skip rather than queue.
     already_processing = [item for item in items_to_process if item.status == ItemStatus.processing]
-    skipped = len(already_processing)
     to_queue = [item for item in items_to_process if item not in already_processing]
 
-    for item in to_queue:
-        item.status = ItemStatus.processing
-        item.processing_kind = ProcessingKind.rotate
-        # Clear any stale ai_started_at from a prior tagging run, otherwise the
-        # frontend reads it as this job's elapsed time and shows a wildly wrong
-        # duration for what is a sub-second rotation.
-        item.ai_started_at = None
-    await db.commit()
-
-    redis = None
-    try:
-        redis = await create_pool(get_redis_settings())
-    except Exception as e:
-        logger.error(f"Failed to connect to Redis for bulk rotate: {e}")
-        for item in to_queue:
-            item.status = ItemStatus.error
-            item.processing_kind = None
-        await db.commit()
-        raise CodedHTTPException(
-            status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "JOB_QUEUE_UNAVAILABLE",
-            "Failed to connect to job queue",
-        ) from None
-
-    try:
-        for item in to_queue:
-            try:
-                job = await redis.enqueue_job(
-                    "rotate_item_image_job",
-                    str(item.id),
-                    request.direction,
-                    _queue_name=IMAGE_QUEUE,
-                )
-                if job is None:
-                    raise RuntimeError("enqueue_job returned None")
-                item.ai_job_id = job.job_id
-                queued += 1
-            except Exception as e:
-                logger.error(f"Failed to queue rotation for {item.id}: {e}")
-                errors.append(f"Failed to queue rotation for item {item.id}")
-                item.status = ItemStatus.error
-                item.processing_kind = None
-                failed += 1
-        await db.commit()
-    finally:
-        await redis.aclose()
+    outcome = await _queue_image_jobs(
+        db,
+        item_service,
+        current_user.id,
+        [item.id for item in to_queue],
+        ProcessingKind.rotate,
+        "rotate_item_image_job",
+        (request.direction,),
+        "rotation",
+    )
+    errors.extend(outcome.errors)
 
     return BulkRotateResponse(
-        queued=queued,
-        failed=failed,
-        skipped=skipped,
+        queued=outcome.queued,
+        failed=failed + outcome.failed,
+        skipped=len(already_processing) + outcome.refused,
         errors=errors,
         next_cursor=next_cursor,
         has_more=has_more,
+    )
+
+
+@router.post("/export")
+async def export_items(
+    request: ItemExportRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> Response:
+    await rate_limit_by_user(str(current_user.id), "export", max_requests=20, window_seconds=60)
+    try:
+        exported = await ExportService(db).export(
+            current_user,
+            request.format,
+            item_ids=request.item_ids,
+            filters=request.filters,
+            excluded_ids=request.excluded_ids,
+            include_profile=request.include_profile,
+        )
+    except ExportTooLargeError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "EXPORT_TOO_LARGE") from e
+    return Response(
+        content=exported.content,
+        media_type=exported.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{exported.filename}"',
+            "Cache-Control": "no-store",
+        },
     )
 
 
@@ -932,7 +1017,6 @@ async def bulk_remove_background_items(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> BulkRemoveBackgroundResponse:
     item_service = ItemService(db)
-    queued = 0
     failed = 0
     errors: list[str] = []
 
@@ -955,13 +1039,11 @@ async def bulk_remove_background_items(
 
     # Items already processing with a live job are skipped, not re-queued - a
     # second job racing the first would stomp each other's original-backup
-    # write. An item stuck `processing` with no job (a previously-failed
-    # enqueue) is not considered "already processing" and gets a fresh job,
-    # mirroring bulk_analyze_items's skip check.
+    # write. An image job stuck `processing` with no job id (a previously-failed
+    # enqueue) gets a fresh job; the claim refuses a stuck tagging row.
     already_processing = [
         item for item in items_to_process if item.status == ItemStatus.processing and item.ai_job_id
     ]
-    skipped = len(already_processing)
     # original_image_path set means a previous run already flattened this
     # item's background - re-running the provider would stomp the existing
     # backup with a background-removed image of a background-removed image.
@@ -977,59 +1059,22 @@ async def bulk_remove_background_items(
         if item not in already_processing and item not in already_done
     ]
 
-    for item in to_queue:
-        item.status = ItemStatus.processing
-        item.processing_kind = ProcessingKind.background_removal
-        # Clear any stale ai_started_at left over from a prior tagging run -
-        # otherwise the frontend reads it as this job's elapsed "analyzing"
-        # time, showing a wildly wrong duration for what is actually a
-        # few-second background-removal job.
-        item.ai_started_at = None
-    await db.commit()
-
-    redis = None
-    try:
-        redis = await create_pool(get_redis_settings())
-    except Exception as e:
-        logger.error(f"Failed to connect to Redis for bulk remove-background: {e}")
-        for item in to_queue:
-            item.status = ItemStatus.error
-            item.processing_kind = None
-        await db.commit()
-        raise CodedHTTPException(
-            status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "JOB_QUEUE_UNAVAILABLE",
-            "Failed to connect to job queue",
-        ) from None
-
-    try:
-        for item in to_queue:
-            try:
-                job = await redis.enqueue_job(
-                    "remove_item_background_job",
-                    str(item.id),
-                    request.bg_color,
-                    _queue_name=IMAGE_QUEUE,
-                )
-                if job is None:
-                    raise RuntimeError("enqueue_job returned None")
-                item.ai_job_id = job.job_id
-                queued += 1
-            except Exception as e:
-                logger.error(f"Failed to queue background removal for {item.id}: {e}")
-                errors.append(f"Failed to queue background removal for item {item.id}")
-                item.status = ItemStatus.error
-                item.processing_kind = None
-                failed += 1
-        await db.commit()
-    finally:
-        if redis:
-            await redis.aclose()
+    outcome = await _queue_image_jobs(
+        db,
+        item_service,
+        current_user.id,
+        [item.id for item in to_queue],
+        ProcessingKind.background_removal,
+        "remove_item_background_job",
+        (request.bg_color,),
+        "background removal",
+    )
+    errors.extend(outcome.errors)
 
     return BulkRemoveBackgroundResponse(
-        queued=queued,
-        failed=failed,
-        skipped=skipped,
+        queued=outcome.queued,
+        failed=failed + outcome.failed,
+        skipped=len(already_processing) + outcome.refused,
         already_done=already_done_count,
         errors=errors,
         next_cursor=next_cursor,
@@ -1372,11 +1417,10 @@ async def log_item_wear(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    # Use user's timezone to determine today if worn_at not provided
-    if request.worn_at is None:
-        worn_at = get_user_today(current_user)
-    else:
-        worn_at = request.worn_at
+    try:
+        worn_at = resolve_worn_date(current_user, request.worn_at)
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await item_service.log_wear(
         item=item,
@@ -1385,9 +1429,8 @@ async def log_item_wear(
         notes=request.notes,
     )
 
-    # Refresh to get updated wear_count
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    worn = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(worn)
 
 
 @router.get("/{item_id}/history")
@@ -1479,11 +1522,10 @@ async def log_item_wash(
             "Item is already clean (0 wears since last wash)",
         )
 
-    # Use user's timezone to determine today if washed_at not provided
-    if request.washed_at is None:
-        washed_at = get_user_today(current_user)
-    else:
-        washed_at = request.washed_at
+    try:
+        washed_at = resolve_wash_date(current_user, request.washed_at)
+    except WashDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WASH_DATE_IN_FUTURE") from None
 
     await item_service.log_wash(
         item=item,
@@ -1492,8 +1534,8 @@ async def log_item_wash(
         notes=request.notes,
     )
 
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    washed = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(washed)
 
 
 @router.get("/{item_id}/wash-history", response_model=list[WashHistoryResponse])
@@ -1529,6 +1571,7 @@ async def trigger_ai_analysis(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if not settings.effective_ai_vision_enabled:
         await item_service.mark_pending(item, set_ready=True)
@@ -1637,6 +1680,7 @@ async def retag_item(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     item = await item_service.mark_pending(item)
     return ItemResponse.model_validate(item)
@@ -1653,6 +1697,7 @@ async def cancel_item_analysis(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if item.status != ItemStatus.processing:
         return ItemResponse.model_validate(item)
@@ -1674,7 +1719,11 @@ async def cancel_item_analysis(
 
     await db.execute(
         update(ClothingItem)
-        .where(ClothingItem.id == item.id, ClothingItem.status == ItemStatus.processing)
+        .where(
+            ClothingItem.id == item.id,
+            ClothingItem.status == ItemStatus.processing,
+            ClothingItem.is_archived.is_(False),
+        )
         .values(status=ItemStatus.ready, ai_job_id=None, ai_started_at=None, processing_kind=None)
     )
     await db.commit()
@@ -1687,6 +1736,29 @@ async def cancel_item_analysis(
         attribute_names=["status", "ai_job_id", "ai_started_at", "processing_kind", "updated_at"],
     )
     return ItemResponse.model_validate(item)
+
+
+async def _rewrite_item_image(
+    db: AsyncSession,
+    item: ClothingItem,
+    rewrite: Callable[[dict[str, str | None]], dict[str, str | None]],
+) -> None:
+    """Swap the item's photo for files `rewrite` writes under new names, under the row lock.
+
+    `rewrite` runs in a thread because decoding and encoding a large photo would
+    stall the event loop for seconds. The files it replaced are deleted only
+    once the new names are committed.
+    """
+    current = await ItemService(db).lock_image_paths(item.id)
+    if current is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    written = await asyncio.to_thread(rewrite, current)
+    await db.execute(update(ClothingItem).where(ClothingItem.id == item.id).values(**written))
+    await db.commit()
+    ImageService().delete_superseded(current, written)
+    await db.refresh(item, attribute_names=[*written, "updated_at"])
 
 
 @router.post("/{item_id}/rotate", response_model=ItemResponse)
@@ -1705,6 +1777,7 @@ async def rotate_item_image(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if not item.image_path:
         raise CodedHTTPException(
@@ -1712,14 +1785,12 @@ async def rotate_item_image(
         )
 
     try:
-        image_service = ImageService()
-        # to_thread because rotate_image is a blocking decode/resize/encode
-        # cycle; calling it directly stalls the whole event loop for its
-        # duration, which on a large image is seconds of dead API.
-        await asyncio.to_thread(image_service.rotate_image, item.image_path, direction)
-        await db.commit()
-        await db.refresh(item)
+        await _rewrite_item_image(
+            db, item, lambda paths: ImageService().rotate_image(paths["image_path"], direction)
+        )
         return ItemResponse.model_validate(item)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_ROTATE_FAILED") from None
     except Exception as e:
@@ -1729,13 +1800,13 @@ async def rotate_item_image(
         ) from None
 
 
-@router.post("/{item_id}/remove-background", response_model=ItemResponse)
+@router.post("/{item_id}/remove-background", response_model=RemoveBackgroundQueuedResponse)
 async def remove_item_background(
     item_id: UUID,
     request: RemoveBackgroundRequest,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
-) -> ItemResponse:
+) -> RemoveBackgroundQueuedResponse:
     item_service = ItemService(db)
     item = await item_service.get_by_id(item_id, current_user.id)
 
@@ -1747,59 +1818,44 @@ async def remove_item_background(
             status.HTTP_400_BAD_REQUEST, "ITEM_HAS_NO_IMAGE", "Item has no image"
         )
 
-    if item.status == ItemStatus.processing and item.ai_job_id:
-        # A queued or running job (tagging or another background-removal run)
-        # owns image_path/medium_path/thumbnail_path - racing it here would
-        # stomp whichever write lands last.
+    _refuse_archived(item)
+
+    claim = await item_service.claim_for_image_job(
+        item.id, current_user.id, ProcessingKind.background_removal
+    )
+    if claim is None:
         raise CodedHTTPException(
             status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
         )
+    await db.commit()
 
-    recovering_from_error = (
-        item.status == ItemStatus.error
-        and item.processing_kind == ProcessingKind.background_removal
-    )
-
-    hex_color = request.bg_color.lstrip("#")
-    bg_color = tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
-
+    redis = None
     try:
-        image_service = ImageService()
-        result = await asyncio.to_thread(image_service.remove_background, item.image_path, bg_color)
-        item.original_image_path = result["original_backup_path"]
-        if recovering_from_error:
-            item.status = ItemStatus.ready
-            item.processing_kind = None
-            item.ai_started_at = None
-        await db.commit()
-        await db.refresh(
-            item,
-            attribute_names=[
-                "original_image_path",
-                "status",
-                "processing_kind",
-                "ai_started_at",
-                "updated_at",
-            ],
+        redis = await create_pool(get_redis_settings())
+        job = await redis.enqueue_job(
+            "remove_item_background_job",
+            str(item.id),
+            request.bg_color,
+            _job_id=claim.job_id,
+            _queue_name=IMAGE_QUEUE,
+            final_status=claim.final_status.value,
         )
-        return ItemResponse.model_validate(item)
-    except ImportError:
-        raise CodedHTTPException(
-            status.HTTP_501_NOT_IMPLEMENTED,
-            "BACKGROUND_REMOVAL_UNAVAILABLE",
-            "Background removal provider not available. "
-            "For rembg: pip install rembg[cpu]. "
-            "For HTTP provider: set BG_REMOVAL_PROVIDER=http and BG_REMOVAL_URL.",
-        ) from None
-    except ValueError as e:
-        raise http_error(status.HTTP_400_BAD_REQUEST, e, "BACKGROUND_REMOVAL_FAILED") from None
+        if job is None:
+            raise RuntimeError("enqueue_job returned None")
     except Exception as e:
-        logger.error(f"Failed to remove background: {e}")
+        logger.error(f"Failed to queue background removal for {item.id}: {e}")
+        await item_service.release_image_job_claim(item.id, claim)
+        await db.commit()
         raise CodedHTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "BACKGROUND_REMOVAL_FAILED",
-            "Failed to remove background",
+            "JOB_QUEUE_UNAVAILABLE",
+            "Failed to queue background removal",
         ) from None
+    finally:
+        if redis:
+            await redis.aclose()
+
+    return RemoveBackgroundQueuedResponse(job_id=claim.job_id)
 
 
 @router.post("/{item_id}/restore-original", response_model=ItemResponse)
@@ -1813,17 +1869,18 @@ async def restore_item_original(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
-    if not item.original_image_path:
-        raise CodedHTTPException(
-            status.HTTP_400_BAD_REQUEST, "NO_ORIGINAL_IMAGE", "No original image to restore"
-        )
+    def restore(paths: dict[str, str | None]) -> dict[str, str | None]:
+        if not paths["original_image_path"]:
+            raise CodedValueError("No original image to restore", code="NO_ORIGINAL_IMAGE")
+        restored = ImageService().restore_original(paths["original_image_path"])
+        return {**restored, "original_image_path": None}
 
     try:
-        image_service = ImageService()
-        await asyncio.to_thread(
-            image_service.restore_original, item.image_path, item.original_image_path
-        )
+        await _rewrite_item_image(db, item, restore)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_RESTORE_FAILED") from None
     except Exception as e:
@@ -1834,9 +1891,6 @@ async def restore_item_original(
             "Failed to restore original image",
         ) from None
 
-    item.original_image_path = None
-    await db.commit()
-    await db.refresh(item, attribute_names=["original_image_path", "updated_at"])
     return ItemResponse.model_validate(item)
 
 
@@ -1864,6 +1918,12 @@ async def replace_item_image(
             "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
         )
 
+    old_paths = await item_service.lock_image_paths(item.id)
+    if old_paths is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+
     try:
         image_paths = await image_service.process_and_store(
             user_id=current_user.id,
@@ -1872,13 +1932,6 @@ async def replace_item_image(
         )
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
-
-    old_paths = {
-        "image_path": item.image_path,
-        "medium_path": item.medium_path,
-        "thumbnail_path": item.thumbnail_path,
-        "original_backup_path": item.original_image_path,
-    }
 
     item.image_path = image_paths["image_path"]
     item.medium_path = image_paths["medium_path"]
