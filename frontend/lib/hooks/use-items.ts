@@ -27,6 +27,7 @@ import {
 import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
 import { chunkArray } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
+import { compressImage, compressImages } from '@/lib/image-compress';
 import { startDrain } from '@/lib/upload-manager';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import {
@@ -304,7 +305,7 @@ export function useReplaceItemImage() {
     mutationFn: async ({ itemId, file }: { itemId: string; file: File }) => {
       const token = session?.accessToken || getAccessToken();
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', await compressImage(file));
 
       const headers: Record<string, string> = {};
       if (token) {
@@ -506,7 +507,7 @@ export function useAddItemImage() {
     mutationFn: async ({ itemId, file }: { itemId: string; file: File }) => {
       const token = session?.accessToken || getAccessToken();
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', await compressImage(file));
 
       const headers: Record<string, string> = {};
       if (token) {
@@ -1244,7 +1245,8 @@ export function useBulkCreateItems() {
       files: File[];
       skipAi?: boolean;
     }): Promise<BulkStageResult> => {
-      const { staged, unprotected: unprotectedFiles } = await enqueueFiles(files, skipAi);
+      const compressed = await compressImages(files);
+      const { staged, unprotected: unprotectedFiles } = await enqueueFiles(compressed, skipAi);
       if (staged.length > 0) {
         void startDrain();
       }

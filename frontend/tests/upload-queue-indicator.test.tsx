@@ -48,6 +48,7 @@ function renderWith(terminalRecords: TerminalRecord[]) {
   const state: DrainState = {
     draining: false,
     remaining: 0,
+    uploaded: 0,
     terminalRecords,
     storagePersisted: true,
   }

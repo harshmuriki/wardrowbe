@@ -77,6 +77,9 @@ export interface TerminalRecord {
 export interface DrainState {
   draining: boolean;
   remaining: number;
+  // Photos the server has accepted since the queue was last empty, so the
+  // indicator can show live progress as "uploaded of uploaded + remaining".
+  uploaded: number;
   terminalRecords: TerminalRecord[];
   storagePersisted: boolean | null;
 }
@@ -87,6 +90,7 @@ let queryClient: QueryClient | null = null;
 let isDraining = false;
 const listeners = new Set<Listener>();
 let beforeUnloadRegistered = false;
+let uploadedSinceIdle = 0;
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
   // preventDefault() alone doesn't surface the confirmation dialog in every
@@ -123,7 +127,11 @@ async function computeState(): Promise<DrainState> {
     }
   }
 
-  return { draining: isDraining, remaining, terminalRecords, storagePersisted };
+  // The count describes one import: once nothing is left to send, the next
+  // import starts again from zero.
+  if (remaining === 0) uploadedSinceIdle = 0;
+
+  return { draining: isDraining, remaining, uploaded: uploadedSinceIdle, terminalRecords, storagePersisted };
 }
 
 async function emit(): Promise<void> {
@@ -186,6 +194,38 @@ async function uploadChunkWithinServerLimit(chunk: QueuedUpload[]): Promise<Bulk
         responses.push(await uploadChunkWithinServerLimit(chunk.slice(i, i + error.limit)));
       }
       return mergeBulkUploadResponses(responses);
+    }
+    // A proxy in front of the API (nginx's client_max_body_size, Cloudflare's
+    // 100MB cap) rejects the whole request when the batch is too big. Halve it
+    // until each request fits; resending the same batch could never succeed.
+    if (error instanceof PayloadTooLargeError && chunk.length > 1) {
+      const mid = Math.ceil(chunk.length / 2);
+      return mergeBulkUploadResponses([
+        await uploadChunkWithinServerLimitOrTooLarge(chunk.slice(0, mid)),
+        await uploadChunkWithinServerLimitOrTooLarge(chunk.slice(mid)),
+      ]);
+    }
+    throw error;
+  }
+}
+
+// Inside a split, a single file that is still too large fails on its own as
+// too_large, so it doesn't drag the rest of its batch into retries.
+async function uploadChunkWithinServerLimitOrTooLarge(
+  chunk: QueuedUpload[]
+): Promise<BulkUploadResponse> {
+  try {
+    return await uploadChunkWithinServerLimit(chunk);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError && chunk.length === 1) {
+      return {
+        total: 1,
+        successful: 0,
+        failed: 1,
+        results: [
+          { filename: chunk[0].filename, success: false, error: error.message, error_code: 'too_large' },
+        ],
+      };
     }
     throw error;
   }
@@ -279,6 +319,7 @@ async function drainOnce(): Promise<boolean> {
         if (!record) return;
         if (result.success || result.duplicate) {
           await markDone(record.id);
+          uploadedSinceIdle += 1;
         } else {
           await markTerminal(record.id, result.error ?? 'Upload failed', result.error_code ?? null);
         }
