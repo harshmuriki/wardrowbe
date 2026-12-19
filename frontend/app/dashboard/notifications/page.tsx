@@ -414,7 +414,7 @@ export default function NotificationsPage() {
         </p>
       </div>
 
-      <DevicePushCard settings={settings ?? []} />
+      <DevicePushCard settings={settings ?? []} loading={loadingSettings} />
 
       {/* Notification Channels */}
       <Card>

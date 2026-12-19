@@ -107,7 +107,7 @@
     "turnOn": "Attiva le notifiche",
     "turnOff": "Disattiva",
     "onHere": "Attive",
-    "otherDevice": "Le notifiche sono attive su un altro dispositivo. Attivandole qui passano a questo dispositivo.",
+    "notThisBrowser": "Le notifiche sono attive, ma non per questo browser. Attivale per usare questo dispositivo.",
     "needsHomeScreen": "Su iPhone e iPad, aggiungi Wardrowbe alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì per attivare le notifiche.",
     "unsupported": "Questo browser non supporta le notifiche.",
     "blocked": "Le notifiche sono bloccate per questa app. Consentile nelle impostazioni del dispositivo e riprova.",
