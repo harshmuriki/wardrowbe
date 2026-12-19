@@ -336,6 +336,10 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `BG_REMOVAL_MODEL` | rembg model name (default: `u2net`) | No |
 | `BG_REMOVAL_URL` | URL for HTTP bg removal provider | If http |
 | `BG_REMOVAL_API_KEY` | API key for HTTP bg removal provider | No |
+| `IMAGE_CLEANUP_ON_UPLOAD` | Before tagging a new upload, redraw it as a clean product photo on white with an image edit model (`/images/edits`). A paid generative call per item; the result is a redraw, so the upload is kept as the item's original and can be restored (default: `false`) | No |
+| `IMAGE_CLEANUP_MODEL` | Image edit model for photo cleanup (default: `gpt-image-2.6-sunburst`) | No |
+| `IMAGE_CLEANUP_QUALITY` | `low`, `medium` or `high` (default: `high`) | No |
+| `IMAGE_CLEANUP_BASE_URL` / `IMAGE_CLEANUP_API_KEY` | Endpoint for photo cleanup, if not the `AI_BASE_URL` / `AI_API_KEY` one | No |
 | `NEXT_PUBLIC_ENABLE_IP_LOCATION_FALLBACK` | Enable IP-based approximate location when browser geolocation is denied/unavailable. Off by default (sends the user's IP to a third party). Set to `true` to enable | No |
 | `NEXT_PUBLIC_NETWORK_LOCATION_URL` | Override the IP geolocation provider (default: `https://ipapi.co/json/`). Only used when the fallback above is enabled | No |
 | `PUID` | Uid the app process runs as (default: 1000 backend/worker, 1001 frontend) | No |

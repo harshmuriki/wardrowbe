@@ -330,6 +330,14 @@ class ImageService:
         paths["original_image_path"] = backup_path or image_path
         return paths
 
+    def store_cleaned(
+        self, image: Image.Image, image_path: str, backup_path: str | None = None
+    ) -> dict[str, str]:
+        """Write a cleaned-up photo under new names, keeping the upload as the backup."""
+        paths = self._write_variants(_flatten_to_rgb(image), _folder_of(image_path))
+        paths["original_image_path"] = backup_path or image_path
+        return paths
+
     def restore_original(self, backup_path: str) -> dict[str, str]:
         backup_full = self.storage_path / backup_path
         if not backup_full.exists():
