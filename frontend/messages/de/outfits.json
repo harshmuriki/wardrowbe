@@ -72,7 +72,9 @@
     "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
     "wornOnAnotherDay": "An einem anderen Tag getragen",
     "logWear": "Tragen erfassen",
-    "wearLogged": "Tragen erfasst"
+    "wearLogged": "Tragen erfasst",
+    "notFound": "Dieses Outfit wurde nicht gefunden. Möglicherweise wurde es gelöscht.",
+    "loadError": "Dieses Outfit konnte nicht geladen werden."
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",

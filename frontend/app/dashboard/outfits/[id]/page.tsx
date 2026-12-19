@@ -32,6 +32,7 @@ import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useDescribeError } from '@/lib/errors';
+import { ApiError } from '@/lib/api';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 
 export default function OutfitDetailPage() {
@@ -46,7 +47,8 @@ export default function OutfitDetailPage() {
   const params = useParams<{ id: string }>();
   const outfitId = params?.id;
 
-  const { data: outfit, isLoading } = useOutfit(outfitId);
+  // The page renders its own not-found / failed state, so the query does not also toast.
+  const { data: outfit, isLoading, error } = useOutfit(outfitId, { toastsOwnErrors: true });
   const deleteMutation = useDeleteOutfit();
   const wearTodayMutation = useWearToday(outfitId ?? '');
   const getUserToday = useUserToday();
@@ -63,6 +65,25 @@ export default function OutfitDetailPage() {
     1,
     10
   );
+
+  if (!isLoading && !outfit && error) {
+    const notFound = error instanceof ApiError && error.status === 404;
+    return (
+      <div className="space-y-4 max-w-4xl mx-auto">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/dashboard/outfits">
+            <ChevronLeft className="h-4 w-4 mr-1" />
+            {t('detail.backToOutfits')}
+          </Link>
+        </Button>
+        <Alert>
+          <AlertDescription>
+            {notFound ? t('detail.notFound') : describeError(error, t('detail.loadError'))}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   if (isLoading || !outfit) {
     return (

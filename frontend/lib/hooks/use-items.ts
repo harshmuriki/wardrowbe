@@ -159,11 +159,12 @@ export function useItem(itemId: string) {
   });
 }
 
-export function useCreateItem() {
+export function useCreateItem({ toastsOwnErrors = false } = {}) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors },
     mutationFn: async (formData: FormData) => {
       const token = session?.accessToken || getAccessToken();
       const headers: Record<string, string> = {};
@@ -256,11 +257,12 @@ export function useUpdateItem() {
   });
 }
 
-export function useRemoveBackground() {
+export function useRemoveBackground({ toastsOwnErrors = false } = {}) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors },
     mutationFn: async ({ id, bg_color }: { id: string; bg_color?: string }) => {
       applySessionToken(session);
       return api.post<RemoveBackgroundQueuedResponse>(`/items/${id}/remove-background`, {
@@ -287,6 +289,7 @@ export function useRestoreOriginal() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (id: string) => {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/restore-original`);
@@ -302,6 +305,7 @@ export function useReplaceItemImage() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({ itemId, file }: { itemId: string; file: File }) => {
       const token = session?.accessToken || getAccessToken();
       const formData = new FormData();
@@ -339,6 +343,7 @@ export function useDeleteItem() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (id: string) => {
       applySessionToken(session);
       return api.delete(`/items/${id}`);
@@ -396,6 +401,7 @@ export function useLogWear() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({
       id,
       worn_at,
@@ -419,6 +425,7 @@ export function useLogWash() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({
       id,
       washed_at,
@@ -571,6 +578,7 @@ export function useRotateImage() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({
       id,
       direction,
@@ -745,6 +753,7 @@ export function useBulkDeleteItems() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (params: BulkOperationParams) => {
       applySessionToken(session);
       return drainBulkAction<BulkDeleteResponse>('/items/bulk/delete', params, [
@@ -887,6 +896,7 @@ export function useBulkCancelAnalysis() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (params: BulkOperationParams) => {
       applySessionToken(session);
       return drainBulkAction<BulkCancelAnalysisResponse>(
@@ -913,6 +923,7 @@ export function useBulkRotateItems() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (params: BulkOperationParams & { direction: 'cw' | 'ccw' }) => {
       applySessionToken(session);
       return drainBulkAction<BulkRotateResponse>('/items/bulk/rotate', params, [
@@ -973,6 +984,7 @@ export function useBulkRemoveBackgroundItems() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (params: BulkOperationParams & { bg_color?: string }) => {
       applySessionToken(session);
       return drainBulkAction<BulkRemoveBackgroundResponse>(

@@ -72,7 +72,9 @@
     "wornCount": "Worn {count, plural, one {# time} other {# times}}",
     "wornOnAnotherDay": "Worn on another day",
     "logWear": "Log wear",
-    "wearLogged": "Wear logged"
+    "wearLogged": "Wear logged",
+    "notFound": "This outfit could not be found. It may have been deleted.",
+    "loadError": "Could not load this outfit."
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",

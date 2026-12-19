@@ -66,6 +66,7 @@ export function useGeneratePairings() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({
       itemId,
       numPairings = 3,
@@ -90,6 +91,7 @@ export function useDeletePairing() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (pairingId: string) => {
       applySessionToken(session);
       return api.delete(`/pairings/${pairingId}`);

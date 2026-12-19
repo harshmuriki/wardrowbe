@@ -72,7 +72,9 @@
     "wornCount": "Portée {count, plural, one {# fois} other {# fois}}",
     "wornOnAnotherDay": "Porté un autre jour",
     "logWear": "Enregistrer le port",
-    "wearLogged": "Port enregistré"
+    "wearLogged": "Port enregistré",
+    "notFound": "Cette tenue est introuvable. Elle a peut-être été supprimée.",
+    "loadError": "Impossible de charger cette tenue."
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

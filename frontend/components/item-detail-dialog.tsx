@@ -198,7 +198,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const deleteItem = useDeleteItem();
   const reanalyzeItem = useReanalyzeItem();
   const rotateImage = useRotateImage();
-  const removeBackground = useRemoveBackground();
+  const removeBackground = useRemoveBackground({ toastsOwnErrors: true });
   const restoreOriginal = useRestoreOriginal();
   const replaceImage = useReplaceItemImage();
   const replaceImageInputRef = useRef<HTMLInputElement>(null);
@@ -262,11 +262,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     const subtype = editForm.subtype.trim();
     // null (not undefined) so clearing the field actually clears it server-side.
     if (subtype !== before.subtype) data.subtype = subtype || null;
-    if (editForm.brand !== before.brand) data.brand = editForm.brand || undefined;
+    if (editForm.brand !== before.brand) data.brand = editForm.brand || null;
     if (editForm.primary_color !== before.primary_color) {
       data.primary_color = editForm.primary_color || undefined;
     }
-    if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
+    if (editForm.notes !== before.notes) data.notes = editForm.notes || null;
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
     if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
     const tagChanges = diffTags(
