@@ -166,10 +166,20 @@ class ImageService:
 
         image = self._open_bounded(image_data, ext)
 
-        # iPhones (and some Android cameras) store a raw sensor image plus an EXIF
-        # orientation tag instead of rotating pixels, so portrait photos must be
-        # transposed here or they end up sideways in storage and in AI tagging.
-        image = ImageOps.exif_transpose(image)
+        try:
+            # Decoded now, before any file is written: a truncated or corrupt upload
+            # opens fine (only the header is read) and fails only here.
+            image.load()
+            # iPhones (and some Android cameras) store a raw sensor image plus an EXIF
+            # orientation tag instead of rotating pixels, so portrait photos must be
+            # transposed here or they end up sideways in storage and in AI tagging.
+            image = ImageOps.exif_transpose(image)
+        except (OSError, SyntaxError) as e:
+            # PIL reports undecodable data as OSError ("image file is truncated",
+            # "broken data stream") or, for some formats, SyntaxError.
+            raise CodedValueError(
+                f"Could not read the image: {e}", code="IMAGE_PROCESSING_FAILED"
+            ) from e
 
         self._get_user_path(user_id)
         paths: dict[str, str] = self._write_variants(image, str(user_id))
@@ -234,8 +244,8 @@ class ImageService:
         if content_type not in ALLOWED_MIME_TYPES:
             return False
 
-        # Check file size (max 20MB)
-        if len(image_data) > 20 * 1024 * 1024:
+        # The upload readers already stop at this limit; checked again for other callers.
+        if len(image_data) > settings.max_upload_size_mb * 1024 * 1024:
             return False
 
         # Try to open as image

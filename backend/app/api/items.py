@@ -9,6 +9,7 @@ from uuid import UUID
 from arq import create_pool
 from arq.jobs import Job
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from pydantic import StringConstraints
 from sqlalchemy import case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +30,7 @@ from app.models.item import (
 from app.models.outfit import Outfit, OutfitItem
 from app.models.user import User
 from app.schemas.item import (
+    MAX_UPLOAD_KEY_LENGTH,
     USER_TAG_KEYS,
     AnalysisCompletion,
     AnalysisFailure,
@@ -141,9 +143,51 @@ async def _resolve_bulk_item_ids(
     return item_ids, next_cursor, has_more
 
 
+def _item_files(item: ClothingItem) -> dict[str, str | None]:
+    """Every stored file of an item: its photo, the photo's backup and its extra photos.
+
+    `item.additional_images` must be loaded (get_by_id loads it).
+    """
+    files: dict[str, str | None] = {
+        "image_path": item.image_path,
+        "medium_path": item.medium_path,
+        "thumbnail_path": item.thumbnail_path,
+        "original_image_path": item.original_image_path,
+    }
+    for extra in item.additional_images:
+        files[f"{extra.id}/image_path"] = extra.image_path
+        files[f"{extra.id}/medium_path"] = extra.medium_path
+        files[f"{extra.id}/thumbnail_path"] = extra.thumbnail_path
+    return files
+
+
 def _refuse_archived(item: ClothingItem) -> None:
     if item.is_archived:
         raise CodedHTTPException(status.HTTP_409_CONFLICT, "ITEM_ARCHIVED", "Item is archived")
+
+
+async def _refuse_duplicate(
+    image_service: ImageService,
+    item_service: ItemService,
+    user_id: UUID,
+    content: bytes,
+    filename: str,
+    exclude_item_id: UUID | None = None,
+) -> None:
+    """409 when another active item already has this exact photo."""
+    try:
+        image_hash = image_service.compute_phash(content, filename)
+    except Exception as e:
+        # A photo that cannot be hashed is refused (or not) by processing, which follows.
+        logger.warning(f"Failed to compute image hash: {e}")
+        return
+    existing = await item_service.find_duplicate_by_hash(user_id, image_hash, exclude_item_id)
+    if existing:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "DUPLICATE_ITEM",
+            f"Duplicate image detected. This item already exists in your wardrobe (ID: {existing.id})",
+        )
 
 
 async def _read_image_or_413(image: UploadFile) -> bytes:
@@ -243,21 +287,10 @@ async def create_item(
             "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
         )
 
-    # Compute hash and check for duplicates BEFORE storing
-    try:
-        image_hash = image_service.compute_phash(content, image.filename or "upload.jpg")
-        existing = await item_service.find_duplicate_by_hash(current_user.id, image_hash)
-        if existing:
-            raise CodedHTTPException(
-                status.HTTP_409_CONFLICT,
-                "DUPLICATE_ITEM",
-                f"Duplicate image detected. This item already exists in your wardrobe (ID: {existing.id})",
-            )
-    except CodedHTTPException:
-        raise
-    except Exception as e:
-        logger.warning(f"Failed to compute image hash: {e}")
-        # Continue without duplicate check if hash computation fails
+    # Check for duplicates BEFORE storing
+    await _refuse_duplicate(
+        image_service, item_service, current_user.id, content, image.filename or "upload.jpg"
+    )
 
     # Process and store image
     try:
@@ -313,7 +346,8 @@ async def bulk_create_items(
     current_user: Annotated[User, Depends(get_current_user)],
     images: list[UploadFile] = File(..., description="Multiple image files to upload"),
     skip_ai: bool = Form(False),
-    upload_keys: list[str] | None = Form(
+    upload_keys: list[Annotated[str, StringConstraints(max_length=MAX_UPLOAD_KEY_LENGTH)]]
+    | None = Form(
         None,
         description="Optional per-file idempotency keys, same order/length as images. "
         "Used by the durable upload queue so a retried chunk cannot create a "
@@ -365,6 +399,8 @@ async def bulk_create_items(
         for idx, upload_file in enumerate(images):
             filename = upload_file.filename or "unknown.jpg"
             upload_key = upload_keys[idx] if upload_keys is not None else None
+            # Files written for this upload that no committed row points at yet.
+            unsaved_paths: dict[str, str] | None = None
 
             try:
                 # Fast path: this exact queued upload already succeeded (a retried
@@ -438,6 +474,7 @@ async def bulk_create_items(
                     image_data=content,
                     original_filename=filename,
                 )
+                unsaved_paths = image_paths
 
                 # Create item with unknown type (AI will detect)
                 item_data = ItemCreate(type="unknown")
@@ -450,12 +487,15 @@ async def bulk_create_items(
 
                 if not do_auto_tag:
                     item = await item_service.mark_pending(item, set_ready=True)
-                elif redis:
-                    # Commit per item before handing the job over. Batching the
-                    # commit to the end of the loop leaves every row invisible to
-                    # the worker for the whole upload, which strands the batch in
-                    # `processing` whenever the AI is fast enough to win the race.
-                    await db.commit()
+                # Commit per item, before it is reported as saved and before a job is
+                # handed over. A later file's upload_key conflict rolls the session
+                # back, which must not take the items already reported with it; and
+                # batching the commit to the end of the loop would leave every row
+                # invisible to the worker for the whole upload, stranding the batch in
+                # `processing` whenever the AI is fast enough to win the race.
+                await db.commit()
+                unsaved_paths = None
+                if do_auto_tag and redis:
                     try:
                         full_image_path = str(
                             image_service.get_image_path(image_paths["image_path"])
@@ -484,6 +524,9 @@ async def bulk_create_items(
                 successful += 1
 
             except ValueError as e:
+                if unsaved_paths:
+                    await db.rollback()
+                    image_service.delete_images(unsaved_paths)
                 results.append(
                     BulkUploadResult(
                         filename=filename,
@@ -502,7 +545,8 @@ async def bulk_create_items(
                 # and the files this iteration already wrote need cleanup or every
                 # retry of the same race leaks orphaned images on disk.
                 await db.rollback()
-                image_service.delete_images(image_paths)
+                if unsaved_paths:
+                    image_service.delete_images(unsaved_paths)
                 existing_by_key = (
                     await item_service.find_by_upload_key(user_id, upload_key)
                     if upload_key is not None
@@ -522,6 +566,11 @@ async def bulk_create_items(
                 successful += 1
             except Exception as e:
                 logger.error(f"Error processing {filename}: {e}")
+                # Whatever this file got as far as flushing is not reported as saved,
+                # so it must not be committed with the next item either.
+                await db.rollback()
+                if unsaved_paths:
+                    image_service.delete_images(unsaved_paths)
                 results.append(
                     BulkUploadResult(
                         filename=filename,
@@ -560,6 +609,7 @@ async def bulk_delete_items(
         item_service, current_user.id, request, "delete"
     )
 
+    files: list[dict[str, str | None]] = []
     for item_id in item_ids:
         try:
             item = await item_service.get_by_id(item_id, current_user.id)
@@ -568,21 +618,20 @@ async def bulk_delete_items(
                 failed += 1
                 continue
 
-            image_service.delete_images(
-                {
-                    "image_path": item.image_path,
-                    "medium_path": item.medium_path,
-                    "thumbnail_path": item.thumbnail_path,
-                    "original_backup_path": item.original_image_path,
-                }
-            )
-
+            item_files = _item_files(item)
             await item_service.delete(item)
+            files.append(item_files)
             deleted += 1
         except Exception as e:
             logger.error(f"Failed to delete item {item_id}: {e}")
             errors.append(f"Failed to delete item {item_id}")
             failed += 1
+
+    # Files go only once the rows are gone, so a failed commit never leaves an item
+    # pointing at deleted photos.
+    await db.commit()
+    for item_files in files:
+        image_service.delete_images(item_files)
 
     return BulkDeleteResponse(
         deleted=deleted,
@@ -1360,17 +1409,12 @@ async def delete_item(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    image_service = ImageService()
-    image_service.delete_images(
-        {
-            "image_path": item.image_path,
-            "medium_path": item.medium_path,
-            "thumbnail_path": item.thumbnail_path,
-            "original_backup_path": item.original_image_path,
-        }
-    )
-
+    files = _item_files(item)
     await item_service.delete(item)
+    # Files go only once the row is gone, so a failed commit never leaves the item
+    # pointing at deleted photos.
+    await db.commit()
+    ImageService().delete_images(files)
 
 
 @router.post("/{item_id}/archive", response_model=ItemResponse)
@@ -1908,6 +1952,7 @@ async def replace_item_image(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     image_service = ImageService()
     content = await _read_image_or_413(image)
@@ -1919,6 +1964,15 @@ async def replace_item_image(
             "INVALID_IMAGE",
             "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
         )
+
+    await _refuse_duplicate(
+        image_service,
+        item_service,
+        current_user.id,
+        content,
+        image.filename or "upload.jpg",
+        exclude_item_id=item.id,
+    )
 
     old_paths = await item_service.lock_image_paths(item.id)
     if old_paths is None:
@@ -2104,21 +2158,40 @@ async def set_primary_image(
     if not item_image:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found")
 
-    # Swap paths: current primary -> additional, additional -> primary
-    old_primary = {
-        "image_path": item.image_path,
-        "thumbnail_path": item.thumbnail_path,
-        "medium_path": item.medium_path,
-    }
+    # Under the same row lock as every other photo change, so a rotate or background
+    # removal in flight cannot write over the swap (or have its result swapped away).
+    current = await item_service.lock_image_paths(item.id)
+    if current is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
 
-    item.image_path = item_image.image_path
-    item.thumbnail_path = item_image.thumbnail_path
-    item.medium_path = item_image.medium_path
+    image_service = ImageService()
+    try:
+        new_hash = await asyncio.to_thread(
+            image_service.compute_phash_from_path,
+            image_service.get_image_path(item_image.image_path),
+        )
+    except Exception as e:
+        logger.warning(f"Failed to hash image {item_image.id}: {e}")
+        new_hash = None
 
-    item_image.image_path = old_primary["image_path"]
-    item_image.thumbnail_path = old_primary["thumbnail_path"]
-    item_image.medium_path = old_primary["medium_path"]
+    # Swap paths: current primary -> additional, additional -> primary. As with a
+    # replaced photo, the old primary's background-removal backup no longer belongs to
+    # the item's photo, so it is dropped rather than restorable over the new one.
+    item.image_path, item_image.image_path = item_image.image_path, current["image_path"]
+    item.medium_path, item_image.medium_path = item_image.medium_path, current["medium_path"]
+    item.thumbnail_path, item_image.thumbnail_path = (
+        item_image.thumbnail_path,
+        current["thumbnail_path"],
+    )
+    item.image_hash = new_hash
+    item.original_image_path = None
+    await db.commit()
 
-    await db.flush()
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    # Deleted only after the commit, so a failed commit cannot leave a dangling backup.
+    image_service.delete_images({"original_image_path": current["original_image_path"]})
+
+    db.expire(item)
+    refreshed = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(refreshed)

@@ -1,6 +1,7 @@
+from urllib.parse import urlparse
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.color import ColorList
 from app.schemas.outfit import Occasion
@@ -34,6 +35,28 @@ class AIEndpoint(BaseModel):
     vision_model: str = Field(default="moondream", description="Model for image analysis")
     text_model: str = Field(default="phi3:mini", description="Model for text generation")
     enabled: bool = Field(default=True, description="Whether this endpoint is active")
+
+
+def require_http_url(url: str) -> str:
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("must be an http:// or https:// URL")
+    return url
+
+
+class AIEndpointInput(AIEndpoint):
+    """An endpoint as a client saves it. Only the server calls these URLs, so anything
+    but http(s) (file://, gopher://...) is refused. Stored values are read back through
+    AIEndpoint, unvalidated, so an endpoint saved before this check still loads."""
+
+    @field_validator("url")
+    @classmethod
+    def _http_only(cls, value: str) -> str:
+        return require_http_url(value)
+
+
+class AIEndpointTestRequest(BaseModel):
+    url: str = Field(default="", max_length=2048)
 
 
 class StyleProfile(BaseModel):
@@ -153,7 +176,7 @@ class PreferenceUpdate(BaseModel):
     )
     prefer_underused_items: bool | None = None
     variety_level: str | None = Field(default=None, pattern="^(low|moderate|high)$")
-    ai_endpoints: list[AIEndpoint] | None = None
+    ai_endpoints: list[AIEndpointInput] | None = None
 
 
 class PreferenceResponse(PreferenceBase):

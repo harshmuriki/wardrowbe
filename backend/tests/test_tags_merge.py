@@ -86,7 +86,7 @@ def stub_ai(monkeypatch):
         _StubAI.returns = tags
         monkeypatch.setattr(tagging, "AIService", _StubAI)
         # the real budget helper inspects the service's endpoints
-        monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+        monkeypatch.setattr(tagging, "_tagging_call_budget", lambda *_: 30)
 
     return _install
 

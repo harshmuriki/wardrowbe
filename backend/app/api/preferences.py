@@ -8,7 +8,13 @@ from fastapi import APIRouter, Depends, status
 from app.database import DbSession
 from app.models.user import User
 from app.schemas.outfit import stored_occasion_or_default
-from app.schemas.preference import PreferenceResponse, PreferenceUpdate, StyleProfile
+from app.schemas.preference import (
+    AIEndpointTestRequest,
+    PreferenceResponse,
+    PreferenceUpdate,
+    StyleProfile,
+)
+from app.services.item_service import ItemService
 from app.services.preference_service import PreferenceService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
@@ -106,6 +112,10 @@ async def add_excluded_item(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
+    # Only the user's own items: an id of someone else's (or of nothing) would sit in
+    # the list for good, since it can never be shown to be removed.
+    if await ItemService(db).get_by_id(item_id, current_user.id) is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
     service = PreferenceService(db)
     preferences = await service.add_excluded_item(current_user.id, item_id)
     return {"excluded_item_ids": [str(i) for i in preferences.excluded_item_ids]}
@@ -124,10 +134,10 @@ async def remove_excluded_item(
 
 @router.post("/test-ai-endpoint", response_model=dict)
 async def test_ai_endpoint(
-    data: dict,
+    request: AIEndpointTestRequest,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    url = data.get("url", "").rstrip("/")
+    url = request.url.strip().rstrip("/")
     if not url:
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST,

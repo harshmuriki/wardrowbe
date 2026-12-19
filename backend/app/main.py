@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sqlalchemy.exc import DBAPIError
 
 from app.api.router import api_router
 from app.config import Settings, get_settings
@@ -102,6 +103,32 @@ async def pydantic_validation_handler(request: Request, exc: ValidationError) ->
             "detail": "Validation error",
             "error_code": "VALIDATION_ERROR",
             "errors": errors,
+        },
+    )
+
+
+# SQLSTATEs Postgres raises for a value the client sent that a column cannot hold: a NUL
+# character (text cannot store one) and a number beyond its column's range. Any request field
+# can carry these, so they are answered as invalid input instead of a server error.
+_INVALID_INPUT_SQLSTATES = {
+    "22021": "Text must not contain NUL characters",
+    "22P05": "Text contains a character that cannot be stored",
+    "22003": "A number is out of range",
+}
+
+
+@app.exception_handler(DBAPIError)
+async def dbapi_error_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+    message = _INVALID_INPUT_SQLSTATES.get(getattr(exc.orig, "sqlstate", None) or "")
+    if message is None:
+        return await generic_exception_handler(request, exc)
+    logger.info("Rejected input on %s %s: %s", request.method, request.url.path, message)
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={
+            "detail": "Validation error",
+            "error_code": "VALIDATION_ERROR",
+            "errors": [{"field": "input", "message": message}],
         },
     )
 

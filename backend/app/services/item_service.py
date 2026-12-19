@@ -25,6 +25,7 @@ from app.schemas.item import (
     ItemUpdate,
 )
 from app.utils.errors import Coded
+from app.utils.search import contains_pattern
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
@@ -163,13 +164,13 @@ class ItemService:
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
         if filters.search:
-            search_term = f"%{filters.search}%"
+            search_term = contains_pattern(filters.search)
             clauses.append(
                 or_(
-                    ClothingItem.name.ilike(search_term),
-                    ClothingItem.brand.ilike(search_term),
-                    ClothingItem.type.ilike(search_term),
-                    ClothingItem.notes.ilike(search_term),
+                    ClothingItem.name.ilike(search_term, escape="\\"),
+                    ClothingItem.brand.ilike(search_term, escape="\\"),
+                    ClothingItem.type.ilike(search_term, escape="\\"),
+                    ClothingItem.notes.ilike(search_term, escape="\\"),
                 )
             )
 
@@ -246,19 +247,22 @@ class ItemService:
         self,
         user_id: UUID,
         image_hash: str,
-        threshold: int = 8,
+        exclude_item_id: UUID | None = None,
     ) -> ClothingItem | None:
-        # For exact duplicate detection (same hash)
-        result = await self.db.execute(
-            select(ClothingItem).where(
-                and_(
-                    ClothingItem.user_id == user_id,
-                    ClothingItem.image_hash == image_hash,
-                    ClothingItem.is_archived.is_(False),
-                )
-            )
+        """An active item with exactly this photo hash, if any.
+
+        Several items can already share a hash (a restored archive, an item split from
+        one photo), so this takes the first rather than expecting at most one.
+        """
+        query = select(ClothingItem).where(
+            ClothingItem.user_id == user_id,
+            ClothingItem.image_hash == image_hash,
+            ClothingItem.is_archived.is_(False),
         )
-        return result.scalar_one_or_none()
+        if exclude_item_id is not None:
+            query = query.where(ClothingItem.id != exclude_item_id)
+        result = await self.db.execute(query.order_by(ClothingItem.created_at).limit(1))
+        return result.scalars().first()
 
     async def find_by_upload_key(
         self,
@@ -651,6 +655,10 @@ class ItemService:
         return result  # type: ignore[return-value]
 
     async def restore(self, item: ClothingItem) -> ClothingItem:
+        # Only an archived item has anything to restore. A live one may be processing
+        # (a rotate or analysis in flight) or failed, and that status must stand.
+        if not item.is_archived:
+            return item
         item.is_archived = False
         item.archived_at = None
         item.archive_reason = None

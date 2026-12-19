@@ -143,10 +143,6 @@ def _response_rejects_logprobs(response: httpx.Response) -> bool:
     return response.status_code in (400, 403) and _message_rejects_logprobs(response.text)
 
 
-def _is_gpt5_family(model: str) -> bool:
-    return model.startswith(("gpt-5", "gpt-6"))
-
-
 def _message_rejects_max_tokens(message: str) -> bool:
     # A server that accepts the field but finds the value too large also names max_tokens.
     # Renaming the field would not help there, so only an unsupported field counts.
@@ -361,6 +357,21 @@ class AIEndpointConfig:
         self.api_key = api_key
 
 
+# GPT-5 and later, and the o-series reasoning models (o1, o3, o4-mini...), refuse
+# max_tokens and any non-default temperature.
+_REASONING_MODEL = re.compile(r"(gpt-([5-9]|[1-9]\d+)|o\d)(\b|[-.:_]|$)")
+
+
+def uses_reasoning_parameters(model: str) -> bool:
+    """Whether `model` needs max_completion_tokens and no temperature.
+
+    Matched on the last path segment, case-insensitively, so provider-prefixed names
+    (openai/gpt-5, azure/O3-mini) are recognised too.
+    """
+    name = model.strip().rsplit("/", 1)[-1].lower()
+    return _REASONING_MODEL.match(name) is not None
+
+
 def _same_endpoint(url: str, other: str) -> bool:
     return url.strip().rstrip("/").lower() == other.strip().rstrip("/").lower()
 
@@ -564,10 +575,10 @@ class AIService:
             logger.info(f"Trying AI endpoint for {task_name}: {endpoint.name}")
             model = endpoint.vision_model if use_vision_model else endpoint.text_model
             use_logprobs = request_logprobs
-            # GPT-5-family models only take max_completion_tokens; others start on max_tokens and
+            # Reasoning models only take max_completion_tokens; others start on max_tokens and
             # fall back below if the provider rejects it.
             token_limit_param = (
-                "max_completion_tokens" if _is_gpt5_family(model) else "max_tokens"
+                "max_completion_tokens" if uses_reasoning_parameters(model) else "max_tokens"
             )
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
@@ -950,7 +961,7 @@ class AIService:
             logger.info(f"Trying text generation via {endpoint.name}")
 
             token_limit_param = (
-                "max_completion_tokens" if _is_gpt5_family(endpoint.text_model) else "max_tokens"
+                "max_completion_tokens" if uses_reasoning_parameters(endpoint.text_model) else "max_tokens"
             )
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
@@ -963,8 +974,8 @@ class AIService:
                             "model": endpoint.text_model,
                             "messages": messages,
                             "stream": False,
-                            # GPT-5-family models reject a custom temperature.
-                            **({} if _is_gpt5_family(endpoint.text_model) else {"temperature": 0.4}),
+                            # Reasoning models (GPT-5 family and the like) reject a custom temperature.
+                            **({} if uses_reasoning_parameters(endpoint.text_model) else {"temperature": 0.4}),
                             token_limit_param: self.settings.ai_max_tokens,
                         }
                         if use_reasoning_effort and current_reasoning_effort:

@@ -38,7 +38,7 @@ async def test_accepts_the_cap(things_client):
 
 @pytest.mark.parametrize(
     "params",
-    [{"page_size": 101}, {"page_size": 0}, {"page": 0}],
+    [{"page_size": 101}, {"page_size": 0}, {"page": 0}, {"page": 10**20}, {"page": 1_000_001}],
 )
 async def test_rejects_out_of_range_values(things_client, params):
     response = await things_client.get("/things", params=params)
