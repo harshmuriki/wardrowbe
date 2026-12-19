@@ -150,5 +150,6 @@
   "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui.",
   "WEB_PUSH_ENDPOINT_INVALID": "Ce navigateur a envoyé un abonnement aux notifications invalide. Veuillez réactiver les notifications.",
   "WEB_PUSH_KEYS_INVALID": "L'abonnement aux notifications de ce navigateur est incomplet. Veuillez réactiver les notifications.",
-  "WEB_PUSH_NOT_CONFIGURED": "Les notifications vers cette application ne sont pas encore configurées sur le serveur. Demandez à votre administrateur d'ajouter des clés VAPID."
+  "WEB_PUSH_NOT_CONFIGURED": "Les notifications vers cette application ne sont pas encore configurées sur le serveur. Demandez à votre administrateur d'ajouter des clés VAPID.",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "Le service push de ce navigateur ({host}) n'est pas pris en charge. Essayez un autre navigateur pour les notifications."
 }

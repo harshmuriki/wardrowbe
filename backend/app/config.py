@@ -1,8 +1,10 @@
 import logging
+import re
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, PostgresDsn, field_validator
+from pydantic import Field, PostgresDsn, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.utils.redis_url import parse_redis_url
@@ -15,6 +17,23 @@ NO_AUTH_CONFIGURED_MESSAGE = (
     "No authentication method configured. "
     "Set OIDC_ISSUER_URL + OIDC_CLIENT_ID, set FORWARD_AUTH_SECRET, or enable DEBUG mode."
 )
+
+# Push services reject a VAPID token whose `sub` is not a mailto: address or a bare https origin
+# (no port, path or trailing slash), and py_vapid refuses to sign one, so every push would fail.
+_VAPID_HOST = r"(?:localhost|[\w-]+(?:\.[\w-]+)+)"
+_VAPID_SUBJECT = re.compile(
+    rf"^(?:mailto:[^@\s/]+@{_VAPID_HOST}|https://{_VAPID_HOST})$", re.IGNORECASE
+)
+
+
+def valid_vapid_subject(subject: str) -> bool:
+    if not _VAPID_SUBJECT.match(subject):
+        return False
+    try:
+        from py_vapid import _check_sub
+    except ImportError:
+        return True
+    return bool(_check_sub(subject))
 
 
 class Settings(BaseSettings):
@@ -189,14 +208,46 @@ class Settings(BaseSettings):
     # Web Push to the installed web app (iOS 16.4+ home-screen apps, desktop and
     # Android browsers). Both keys are needed; generate them with
     # `python scripts/generate_vapid_keys.py`. The subject is the contact push
-    # services see (mailto: or https:), APP_URL when unset.
+    # services see: mailto:you@example.com or a bare https://host origin. When unset,
+    # APP_URL's https origin is used; without a valid subject Web Push stays off.
     vapid_public_key: str | None = Field(default=None)
     vapid_private_key: str | None = Field(default=None)
     vapid_subject: str | None = Field(default=None)
 
+    @field_validator("vapid_subject")
+    @classmethod
+    def normalise_vapid_subject(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if v.lower().startswith("https://"):
+            v = v.rstrip("/")
+        return v or None
+
+    @property
+    def vapid_contact(self) -> str | None:
+        """The VAPID `sub` claim, or None when no valid one can be formed."""
+        if self.vapid_subject:
+            return self.vapid_subject if valid_vapid_subject(self.vapid_subject) else None
+        parts = urlsplit(self.app_url)
+        if parts.scheme.lower() != "https" or not parts.hostname:
+            return None
+        origin = f"https://{parts.hostname}"
+        return origin if valid_vapid_subject(origin) else None
+
     @property
     def web_push_enabled(self) -> bool:
-        return bool(self.vapid_public_key and self.vapid_private_key)
+        return bool(self.vapid_public_key and self.vapid_private_key and self.vapid_contact)
+
+    @model_validator(mode="after")
+    def warn_unusable_vapid_subject(self) -> "Settings":
+        if self.vapid_public_key and self.vapid_private_key and not self.vapid_contact:
+            logger.warning(
+                "Web Push is off: set VAPID_SUBJECT to mailto:you@example.com or a bare "
+                "https://host origin (APP_URL %s is not an https origin it can use)",
+                self.app_url,
+            )
+        return self
 
     @property
     def effective_ai_vision_enabled(self) -> bool:

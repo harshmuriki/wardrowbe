@@ -150,5 +150,6 @@
   "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
   "WEB_PUSH_ENDPOINT_INVALID": "Questo browser ha inviato un'iscrizione alle notifiche non valida. Riattiva le notifiche.",
   "WEB_PUSH_KEYS_INVALID": "L'iscrizione alle notifiche di questo browser è incompleta. Riattiva le notifiche.",
-  "WEB_PUSH_NOT_CONFIGURED": "Le notifiche verso questa app non sono ancora configurate sul server. Chiedi all'amministratore di aggiungere le chiavi VAPID."
+  "WEB_PUSH_NOT_CONFIGURED": "Le notifiche verso questa app non sono ancora configurate sul server. Chiedi all'amministratore di aggiungere le chiavi VAPID.",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "Il servizio push di questo browser ({host}) non è supportato. Prova un altro browser per le notifiche."
 }

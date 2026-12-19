@@ -150,5 +150,6 @@
   "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다.",
   "WEB_PUSH_ENDPOINT_INVALID": "이 브라우저가 잘못된 알림 구독 정보를 보냈어요. 알림을 다시 켜 주세요.",
   "WEB_PUSH_KEYS_INVALID": "이 브라우저의 알림 구독 정보가 불완전해요. 알림을 다시 켜 주세요.",
-  "WEB_PUSH_NOT_CONFIGURED": "이 앱으로 보내는 알림이 아직 서버에 설정되지 않았어요. 관리자에게 VAPID 키 추가를 요청해 주세요."
+  "WEB_PUSH_NOT_CONFIGURED": "이 앱으로 보내는 알림이 아직 서버에 설정되지 않았어요. 관리자에게 VAPID 키 추가를 요청해 주세요.",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "이 브라우저의 푸시 서비스({host})는 지원되지 않아요. 알림을 받으려면 다른 브라우저를 사용해 주세요."
 }

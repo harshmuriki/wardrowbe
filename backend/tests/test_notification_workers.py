@@ -81,8 +81,12 @@ def _make_due_schedule(
     offset_minutes: int = 0,
     last_triggered_at: datetime | None = None,
     notify_day_before: bool = False,
+    set_up_at: datetime | None = None,
 ) -> Schedule:
     now = datetime.now(UTC)
+    # Set up well before today's slot unless a test says otherwise, because a schedule set up
+    # after its slot has passed waits for the next one.
+    set_up_at = set_up_at or now - timedelta(days=2)
     target = now + timedelta(minutes=offset_minutes)
     day = now.weekday() if not notify_day_before else (now.weekday() + 1) % 7
     return Schedule(
@@ -94,6 +98,8 @@ def _make_due_schedule(
         enabled=True,
         notify_day_before=notify_day_before,
         last_triggered_at=last_triggered_at,
+        created_at=set_up_at,
+        updated_at=set_up_at,
     )
 
 

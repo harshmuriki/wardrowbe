@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from uuid import UUID
 
 from arq import Retry
@@ -256,18 +256,51 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
 SCHEDULE_LATE_GRACE_MINUTES = 30
 
 
+def schedule_is_due(schedule: Schedule, now_utc: datetime, tz: tzinfo) -> bool:
+    """Whether this check should send the schedule's notification.
+
+    Stored times are the user's LOCAL time, so the current instant is converted to their clock;
+    ZoneInfo uses the real offset for today's date, so DST transitions are handled.
+    """
+    now_local = now_utc.astimezone(tz)
+    local_day = now_local.weekday()
+    wear_day = (local_day + 1) % 7 if schedule.notify_day_before else local_day
+    if schedule.day_of_week != wear_day:
+        return False
+
+    # This check shares the tagging worker's queue, so a long batch can run it many minutes late.
+    # A late check still sends within the grace window.
+    slot = schedule.notification_time
+    minutes_past = (now_local.hour * 60 + now_local.minute) - (slot.hour * 60 + slot.minute)
+    if not -1 <= minutes_past <= SCHEDULE_LATE_GRACE_MINUTES:
+        return False
+
+    # One send per local day. Comparing dates rather than elapsed time also covers moving the
+    # time earlier after today's send, and the hour a DST fall-back repeats.
+    today = now_local.date()
+    if schedule.last_triggered_at and schedule.last_triggered_at.astimezone(tz).date() == today:
+        logger.debug(
+            f"Skipping schedule {schedule.id} - already sent today at {schedule.last_triggered_at}"
+        )
+        return False
+
+    # A schedule created, switched on or retimed after today's slot had passed starts with the
+    # next one, rather than the grace window sending it at once. updated_at also moves when a
+    # send is recorded, but that is on an earlier day, or today's send already skipped above.
+    slot_end = datetime.combine(today, slot, tzinfo=tz) + timedelta(minutes=1)
+    edited_at = schedule.updated_at or schedule.created_at
+    if edited_at is not None and edited_at >= slot_end:
+        logger.debug(f"Skipping schedule {schedule.id} - set up after today's slot had passed")
+        return False
+    return True
+
+
 async def check_scheduled_notifications(ctx: dict):
     logger.info("Checking scheduled notifications...")
 
     db = get_db_session(ctx)
     try:
         now_utc = datetime.now(UTC)
-
-        # Stored times are the user's LOCAL time, so we load the user's
-        # timezone and convert the current UTC instant to their local
-        # clock. This way DST transitions are handled correctly because
-        # ZoneInfo uses the real offset for today's date, not a fixed
-        # reference date.
         result = await db.execute(
             select(Schedule).options(selectinload(Schedule.user)).where(Schedule.enabled == True)  # noqa: E712
         )
@@ -275,33 +308,7 @@ async def check_scheduled_notifications(ctx: dict):
 
         to_enqueue: list[Schedule] = []
         for schedule in schedules:
-            now_local = now_utc.astimezone(get_user_timezone(schedule.user))
-            local_day = now_local.weekday()
-            local_minutes = now_local.hour * 60 + now_local.minute
-            tomorrow_local_day = (local_day + 1) % 7
-
-            day_match = (not schedule.notify_day_before and schedule.day_of_week == local_day) or (
-                schedule.notify_day_before and schedule.day_of_week == tomorrow_local_day
-            )
-            if not day_match:
-                continue
-
-            schedule_minutes = (
-                schedule.notification_time.hour * 60 + schedule.notification_time.minute
-            )
-            # This check shares the tagging worker's queue, so a long batch can run it many
-            # minutes late. A late check still sends within the grace window; the
-            # last_triggered_at guard below keeps it to one send.
-            minutes_past = local_minutes - schedule_minutes
-            if not -1 <= minutes_past <= SCHEDULE_LATE_GRACE_MINUTES:
-                continue
-
-            threshold = now_utc - timedelta(hours=1)
-            if schedule.last_triggered_at and schedule.last_triggered_at >= threshold:
-                logger.debug(
-                    f"Skipping schedule {schedule.id} - triggered recently at "
-                    f"{schedule.last_triggered_at}"
-                )
+            if not schedule_is_due(schedule, now_utc, get_user_timezone(schedule.user)):
                 continue
 
             schedule.last_triggered_at = now_utc

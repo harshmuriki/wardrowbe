@@ -150,5 +150,6 @@
   "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。",
   "WEB_PUSH_ENDPOINT_INVALID": "此瀏覽器傳送的通知訂閱無效，請重新開啟通知。",
   "WEB_PUSH_KEYS_INVALID": "此瀏覽器的通知訂閱不完整，請重新開啟通知。",
-  "WEB_PUSH_NOT_CONFIGURED": "伺服器尚未設定傳送通知到此應用程式，請聯絡管理員新增 VAPID 金鑰。"
+  "WEB_PUSH_NOT_CONFIGURED": "伺服器尚未設定傳送通知到此應用程式，請聯絡管理員新增 VAPID 金鑰。",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "不支援此瀏覽器的推播服務（{host}），請使用其他瀏覽器接收通知。"
 }
