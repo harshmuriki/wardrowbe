@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BellRing, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useDescribeError } from '@/lib/errors';
 import {
   type NotificationSettings,
@@ -19,13 +20,24 @@ import {
   PermissionDeniedError,
   type WebPushSupport,
   currentSubscription,
+  needsResync,
   registerServiceWorker,
+  registeredEndpoint,
+  rememberRegisteredEndpoint,
+  resubscribe,
   subscribe,
   unsubscribe,
   webPushSupport,
 } from '@/lib/web-push';
 
-export function DevicePushCard({ settings }: { settings: NotificationSettings[] }) {
+export function DevicePushCard({
+  settings,
+  loading = false,
+}: {
+  settings: NotificationSettings[];
+  // True while the notification settings are still loading.
+  loading?: boolean;
+}) {
   const t = useTranslations('notifications');
   const describe = useDescribeError();
   const { data: key } = useWebPushKey();
@@ -35,31 +47,91 @@ export function DevicePushCard({ settings }: { settings: NotificationSettings[] 
   const [support, setSupport] = useState<WebPushSupport | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
   const [endpoint, setEndpoint] = useState<string | null>(null);
+  // Whether this browser's own subscription has been looked up yet.
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [resyncing, setResyncing] = useState(false);
+  const resyncTried = useRef(false);
 
   useEffect(() => {
     const found = webPushSupport();
     setSupport(found);
-    if (found !== 'supported') return;
+    if (found !== 'supported') {
+      setChecked(true);
+      return;
+    }
     setPermission(Notification.permission);
     currentSubscription()
       .then((subscription) => setEndpoint(subscription?.endpoint ?? null))
-      .catch(() => setEndpoint(null));
+      .catch(() => setEndpoint(null))
+      .finally(() => setChecked(true));
     // Re-registering picks up a new service worker version after an app update.
     if (Notification.permission === 'granted') registerServiceWorker().catch(() => undefined);
   }, []);
 
-  if (!key?.public_key || support === null) return null;
-
   const setting = settings.find((s) => s.channel === 'web_push');
+  const serverEndpoint = setting?.enabled ? setting.config.endpoint : undefined;
+  const publicKey = key?.public_key;
+  const ready = checked && !loading;
+
+  // The browser replaced this device's subscription (or the service worker did on a
+  // pushsubscriptionchange) while the server still holds the old endpoint. The worker
+  // can't call the API itself, so the app re-registers quietly here, without a prompt.
+  useEffect(() => {
+    if (!ready || resyncTried.current || !publicKey) return;
+    // Subscriptions made before the endpoint was remembered get remembered here,
+    // so a later rotation is recognised as this browser's own.
+    if (endpoint && endpoint === serverEndpoint) {
+      if (registeredEndpoint() !== endpoint) rememberRegisteredEndpoint(endpoint);
+      return;
+    }
+    if (support !== 'supported' || permission !== 'granted') return;
+    if (!needsResync(serverEndpoint, endpoint, registeredEndpoint())) return;
+    resyncTried.current = true;
+    setResyncing(true);
+    (async () => {
+      try {
+        const subscription = await resubscribe(publicKey);
+        await register.mutateAsync(subscription);
+        rememberRegisteredEndpoint(subscription.endpoint);
+        setEndpoint(subscription.endpoint ?? null);
+      } catch {
+        // Leaves the "turn them on" prompt in place.
+      } finally {
+        setResyncing(false);
+      }
+    })();
+  }, [ready, publicKey, support, permission, serverEndpoint, endpoint, register]);
+
+  if (!publicKey || support === null) return null;
+
+  if (!ready || resyncing) {
+    return (
+      <Card aria-busy="true">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BellRing className="h-5 w-5" />
+            {t('device.title')}
+          </CardTitle>
+          <CardDescription>{t('device.description')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-9 w-40" />
+        </CardContent>
+      </Card>
+    );
+  }
   const onHere = !!setting && setting.enabled && !!endpoint && setting.config.endpoint === endpoint;
-  const onElsewhere = !!setting && setting.enabled && !onHere;
+  // Either another device holds the notifications or this browser's subscription
+  // was lost (site data cleared, Home Screen app re-added); either way not this one.
+  const notHere = !!setting && setting.enabled && !onHere;
 
   const turnOn = async () => {
     setBusy(true);
     try {
-      const subscription = await subscribe(key.public_key as string);
+      const subscription = await subscribe(publicKey);
       await register.mutateAsync(subscription);
+      rememberRegisteredEndpoint(subscription.endpoint);
       setEndpoint(subscription.endpoint ?? null);
       setPermission('granted');
       toast.success(t('device.enabled'));
@@ -80,6 +152,7 @@ export function DevicePushCard({ settings }: { settings: NotificationSettings[] 
     try {
       await unsubscribe();
       if (setting) await remove.mutateAsync(setting.id);
+      rememberRegisteredEndpoint(null);
       setEndpoint(null);
       toast.success(t('device.disabled'));
     } catch (error) {
@@ -103,7 +176,7 @@ export function DevicePushCard({ settings }: { settings: NotificationSettings[] 
   if (support === 'needs-home-screen') note = t('device.needsHomeScreen');
   else if (support === 'unsupported') note = t('device.unsupported');
   else if (permission === 'denied') note = t('device.blocked');
-  else if (onElsewhere) note = t('device.otherDevice');
+  else if (notHere) note = t('device.notThisBrowser');
 
   const canToggle = support === 'supported' && permission !== 'denied';
 

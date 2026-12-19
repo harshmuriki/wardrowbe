@@ -107,7 +107,7 @@
     "turnOn": "Activer les notifications",
     "turnOff": "Désactiver",
     "onHere": "Activées",
-    "otherDevice": "Les notifications sont activées sur un autre appareil. Les activer ici les transfère sur cet appareil.",
+    "notThisBrowser": "Les notifications sont activées, mais pas pour ce navigateur. Activez-les pour utiliser cet appareil.",
     "needsHomeScreen": "Sur iPhone et iPad, ajoutez Wardrowbe à l'écran d'accueil (Partager, puis Sur l'écran d'accueil) et ouvrez-le depuis là pour activer les notifications.",
     "unsupported": "Ce navigateur ne prend pas en charge les notifications.",
     "blocked": "Les notifications sont bloquées pour cette application. Autorisez-les dans les réglages de l'appareil, puis réessayez.",

@@ -107,7 +107,7 @@
     "turnOn": "Turn on notifications",
     "turnOff": "Turn off",
     "onHere": "On",
-    "otherDevice": "Notifications are on for another device. Turning them on here moves them to this device.",
+    "notThisBrowser": "Notifications are on, but not for this browser. Turn them on to use this device.",
     "needsHomeScreen": "On iPhone and iPad, add Wardrowbe to your Home Screen (Share, then Add to Home Screen) and open it from there to turn on notifications.",
     "unsupported": "This browser doesn't support notifications.",
     "blocked": "Notifications are blocked for this app. Allow them in your device's settings, then try again.",

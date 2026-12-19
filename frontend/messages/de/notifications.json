@@ -107,7 +107,7 @@
     "turnOn": "Benachrichtigungen aktivieren",
     "turnOff": "Deaktivieren",
     "onHere": "Aktiv",
-    "otherDevice": "Benachrichtigungen sind für ein anderes Gerät aktiv. Wenn du sie hier aktivierst, wechseln sie auf dieses Gerät.",
+    "notThisBrowser": "Benachrichtigungen sind aktiv, aber nicht für diesen Browser. Aktiviere sie, um dieses Gerät zu verwenden.",
     "needsHomeScreen": "Füge Wardrowbe auf iPhone und iPad zum Home-Bildschirm hinzu (Teilen, dann Zum Home-Bildschirm) und öffne es von dort, um Benachrichtigungen zu aktivieren.",
     "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
     "blocked": "Benachrichtigungen sind für diese App blockiert. Erlaube sie in den Geräteeinstellungen und versuche es erneut.",

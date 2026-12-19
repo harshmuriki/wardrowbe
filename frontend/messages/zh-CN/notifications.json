@@ -107,7 +107,7 @@
     "turnOn": "开启通知",
     "turnOff": "关闭",
     "onHere": "已开启",
-    "otherDevice": "通知已在另一台设备上开启。在此开启会将通知转移到此设备。",
+    "notThisBrowser": "通知已开启，但不是针对此浏览器。开启后即可在此设备上接收。",
     "needsHomeScreen": "在 iPhone 和 iPad 上，请将 Wardrowbe 添加到主屏幕（共享 → 添加到主屏幕），然后从主屏幕打开以开启通知。",
     "unsupported": "此浏览器不支持通知。",
     "blocked": "此应用的通知已被阻止。请在设备设置中允许后重试。",

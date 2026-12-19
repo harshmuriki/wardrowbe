@@ -54,20 +54,19 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 
 export class PermissionDeniedError extends Error {}
 
-/** Ask for permission (must run from a tap) and return this device's subscription. */
-export async function subscribe(publicKey: string): Promise<PushSubscriptionJSON> {
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new PermissionDeniedError(permission);
+function sameKey(existing: ArrayBuffer, key: Uint8Array): boolean {
+  if (existing.byteLength !== key.length) return false;
+  const bytes = new Uint8Array(existing);
+  return bytes.every((byte, i) => byte === key[i]);
+}
+
+async function subscribeWithKey(publicKey: string): Promise<PushSubscriptionJSON> {
   const registration = await registerServiceWorker();
   const key = urlBase64ToUint8Array(publicKey);
   let subscription = await registration.pushManager.getSubscription();
   // A subscription made for another server key cannot receive this server's pushes.
   const existingKey = subscription?.options.applicationServerKey;
-  if (
-    subscription &&
-    existingKey &&
-    !new Uint8Array(existingKey).every((byte, i) => byte === key[i])
-  ) {
+  if (subscription && existingKey && !sameKey(existingKey, key)) {
     await subscription.unsubscribe();
     subscription = null;
   }
@@ -76,6 +75,57 @@ export async function subscribe(publicKey: string): Promise<PushSubscriptionJSON
     applicationServerKey: key,
   });
   return subscription.toJSON();
+}
+
+/** Ask for permission (must run from a tap) and return this device's subscription. */
+export async function subscribe(publicKey: string): Promise<PushSubscriptionJSON> {
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') throw new PermissionDeniedError(permission);
+  return subscribeWithKey(publicKey);
+}
+
+/** Subscribe again without prompting; only valid once permission is already granted. */
+export async function resubscribe(publicKey: string): Promise<PushSubscriptionJSON> {
+  if (Notification.permission !== 'granted') {
+    throw new PermissionDeniedError(Notification.permission);
+  }
+  return subscribeWithKey(publicKey);
+}
+
+// The endpoint this browser last registered with the server. The server keeps one
+// web_push endpoint per user, so it tells a subscription the browser rotated on its
+// own (the server still has this browser's old endpoint) from another device having
+// taken notifications over (the server has an endpoint this browser never sent).
+const REGISTERED_ENDPOINT_KEY = 'wardrowbe.webPushEndpoint';
+
+export function registeredEndpoint(): string | null {
+  try {
+    return window.localStorage.getItem(REGISTERED_ENDPOINT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberRegisteredEndpoint(endpoint: string | null | undefined): void {
+  try {
+    if (endpoint) window.localStorage.setItem(REGISTERED_ENDPOINT_KEY, endpoint);
+    else window.localStorage.removeItem(REGISTERED_ENDPOINT_KEY);
+  } catch {
+    // Storage unavailable (private mode): automatic re-registration just won't happen.
+  }
+}
+
+/**
+ * Whether this browser should silently send its current subscription to the server:
+ * the server still points at the endpoint this browser registered last, but the
+ * browser's subscription has since changed or gone.
+ */
+export function needsResync(
+  serverEndpoint: string | null | undefined,
+  localEndpoint: string | null,
+  lastRegistered: string | null
+): boolean {
+  return !!serverEndpoint && serverEndpoint === lastRegistered && localEndpoint !== serverEndpoint;
 }
 
 export async function unsubscribe(): Promise<void> {
