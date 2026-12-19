@@ -75,6 +75,9 @@ export function UploadQueueIndicator() {
   }
 
   const anyRetryable = state.terminalRecords.some((record) => record.retryable);
+  // The manager keeps the import's size steady as photos fail; never show less
+  // than what is visibly still in flight.
+  const total = Math.max(state.total ?? 0, state.uploaded + state.remaining);
 
   return (
     <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 lg:bottom-4 z-50 w-full max-w-xs">
@@ -91,11 +94,11 @@ export function UploadQueueIndicator() {
             </div>
             <div className="flex items-center gap-2">
               <Progress
-                value={(state.uploaded / (state.uploaded + state.remaining)) * 100}
+                value={(state.uploaded / total) * 100}
                 className="h-1.5"
               />
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {t('progress', { uploaded: state.uploaded, total: state.uploaded + state.remaining })}
+                {t('progress', { uploaded: state.uploaded, total })}
               </span>
             </div>
           </div>

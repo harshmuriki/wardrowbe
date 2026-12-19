@@ -680,3 +680,171 @@ describe('retry/dismiss actions', () => {
     expect(await getPendingUploads()).toHaveLength(0)
   })
 })
+
+describe('split chunks', () => {
+  function namesOf(init: unknown): string[] {
+    return ((init as RequestInit).body as FormData).getAll('images').map((f) => (f as File).name)
+  }
+
+  function okFor(names: string[]) {
+    return jsonResponse({
+      total: names.length,
+      successful: names.length,
+      failed: 0,
+      results: names.map((filename) => ({ filename, success: true })),
+    })
+  }
+
+  it('fails only the oversized file inside a bulk-limit split', async () => {
+    await enqueueFiles([makeFile('a.jpg'), makeFile('huge.jpg'), makeFile('c.jpg')], false)
+    vi.mocked(fetch).mockReset()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const names = namesOf(init)
+      if (names.length > 1) {
+        return jsonResponse(
+          { detail: 'limit', error_code: 'BULK_LIMIT_EXCEEDED', params: { limit: 1 } },
+          false,
+          400
+        )
+      }
+      if (names[0] === 'huge.jpg') return jsonResponse({}, false, 413)
+      return okFor(names)
+    })
+
+    await manager.startDrain()
+
+    const state = await manager.getState()
+    expect(state.remaining).toBe(0)
+    expect(state.terminalRecords).toEqual([
+      expect.objectContaining({ filename: 'huge.jpg', errorCode: 'too_large', retryable: false }),
+    ])
+  })
+
+  it('keeps the files of a split half the server accepted when the other half hits a network error', async () => {
+    await enqueueFiles(
+      [makeFile('a.jpg'), makeFile('b.jpg'), makeFile('c.jpg'), makeFile('d.jpg')],
+      false
+    )
+    vi.mocked(fetch).mockReset()
+    let call = 0
+    let accepted: string[] = []
+    let all: string[] = []
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      call += 1
+      const names = namesOf(init)
+      if (call === 1) {
+        all = names
+        return jsonResponse({}, false, 413)
+      }
+      if (call === 2) {
+        accepted = names
+        return okFor(names)
+      }
+      throw new Error('network down')
+    })
+
+    await manager.startDrain()
+
+    const pending = await getPendingUploads()
+    expect(accepted).toHaveLength(2)
+    expect(pending.map((r) => r.filename).sort()).toEqual(
+      all.filter((n) => !accepted.includes(n)).sort()
+    )
+    expect(pending.every((r) => r.status === 'pending' && r.attempts === 1)).toBe(true)
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not send the rest of a bulk-limit split after one part fails', async () => {
+    await enqueueFiles([makeFile('a.jpg'), makeFile('b.jpg'), makeFile('c.jpg')], false)
+    vi.mocked(fetch).mockReset()
+    let call = 0
+    let accepted = ''
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      call += 1
+      const names = namesOf(init)
+      if (call === 1) {
+        return jsonResponse(
+          { detail: 'limit', error_code: 'BULK_LIMIT_EXCEEDED', params: { limit: 1 } },
+          false,
+          400
+        )
+      }
+      if (call === 2) {
+        accepted = names[0]
+        return okFor(names)
+      }
+      throw new Error('network down')
+    })
+
+    await manager.startDrain()
+
+    const pending = await getPendingUploads()
+    expect(pending.map((r) => r.filename).sort()).toEqual(
+      ['a.jpg', 'b.jpg', 'c.jpg'].filter((n) => n !== accepted)
+    )
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('import total', () => {
+  it('keeps the total steady when a photo fails for good', async () => {
+    // Reading the empty queue resets counts other tests left behind.
+    await manager.getState()
+    await enqueueFiles(
+      [
+        makeSizedFile('a.jpg', 10 * 1024 * 1024),
+        makeSizedFile('bad.jpg', 10 * 1024 * 1024),
+        makeSizedFile('c.jpg', 10 * 1024 * 1024),
+      ],
+      false
+    )
+    vi.mocked(fetch).mockReset()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const [filename] = ((init as RequestInit).body as FormData)
+        .getAll('images')
+        .map((f) => (f as File).name)
+      const ok = filename !== 'bad.jpg'
+      return jsonResponse({
+        total: 1,
+        successful: ok ? 1 : 0,
+        failed: ok ? 0 : 1,
+        results: [{ filename, success: ok, error: ok ? undefined : 'nope', error_code: ok ? undefined : 'invalid_image' }],
+      })
+    })
+    const seen: Array<[number, number, number]> = []
+    const unsubscribe = manager.subscribe((s) => seen.push([s.uploaded, s.remaining, s.total]))
+
+    await manager.startDrain()
+    unsubscribe()
+
+    // After a.jpg and the failed bad.jpg, one photo is left of the original three.
+    expect(seen).toContainEqual([1, 1, 3])
+    expect(seen.every(([, remaining, total]) => remaining === 0 || total === 3)).toBe(true)
+    expect((await manager.getState()).total).toBe(0)
+  })
+
+  it('picks up photos staged while an upload is running', async () => {
+    await enqueueFiles([makeFile('a.jpg')], false)
+    vi.mocked(fetch).mockReset()
+    let staged = false
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const names = ((init as RequestInit).body as FormData).getAll('images').map((f) => (f as File).name)
+      if (!staged) {
+        staged = true
+        // A second photo finishes compressing while the first is uploading.
+        await enqueueFiles([makeFile('b.jpg')], false)
+        void manager.startDrain()
+      }
+      return jsonResponse({
+        total: names.length,
+        successful: names.length,
+        failed: 0,
+        results: names.map((filename) => ({ filename, success: true })),
+      })
+    })
+
+    await manager.startDrain()
+
+    expect(await getPendingUploads()).toHaveLength(0)
+  })
+})
