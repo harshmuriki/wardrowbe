@@ -97,6 +97,7 @@ export function BulkActionToolbar({
   return (
     <div
       data-bulk-toolbar=""
+      data-toast-avoid=""
       className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]"
     >
       {/* Select-all toggle for the current page */}

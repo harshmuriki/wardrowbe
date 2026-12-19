@@ -118,6 +118,16 @@ function getMetaLabel(outfit: Outfit, t: OutfitCardTranslator, locale: string, t
   }
 }
 
+const THUMBNAIL_CELLS = 4;
+
+// The preview grid has THUMBNAIL_CELLS cells. When the items do not all fit, the last cell
+// becomes "+N", so only THUMBNAIL_CELLS - 1 thumbnails are shown.
+export function splitThumbnails<T>(items: T[], cells = THUMBNAIL_CELLS): { visible: T[]; overflow: number } {
+  if (items.length <= cells) return { visible: items, overflow: 0 };
+  const visible = items.slice(0, cells - 1);
+  return { visible, overflow: items.length - visible.length };
+}
+
 export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: OutfitCardProps) {
   const typeLabel = useTypeLabel();
   const t: OutfitCardTranslator = useTranslations('outfits.cards');
@@ -126,8 +136,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
   const occasionLabel = useOccasionLabel();
   const getTitle = useOutfitTitle();
   const badge = getSourceBadge(outfit, t);
-  const visibleItems = outfit.items.slice(0, 4);
-  const overflow = outfit.items.length - visibleItems.length;
+  const { visible: visibleItems, overflow } = splitThumbnails(outfit.items);
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -156,7 +165,8 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               <Checkbox
                 checked={!!selected}
                 onCheckedChange={(checked) => onSelect?.(outfit.id, checked === true)}
-                className="bg-background/80 backdrop-blur-sm"
+                // The pseudo-element widens the 16px box to a 40px tap target.
+            className="relative bg-background/80 backdrop-blur-sm after:absolute after:-inset-3 after:content-['']"
               />
             </div>
           )}

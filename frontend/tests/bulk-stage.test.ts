@@ -8,11 +8,17 @@ const mocks = vi.hoisted(() => ({
   compressImage: vi.fn(),
   enqueueFiles: vi.fn(),
   startDrain: vi.fn(),
+  announceBatch: vi.fn(),
+  settleAnnounced: vi.fn(),
 }))
 
 vi.mock('@/lib/image-compress', () => ({ compressImage: mocks.compressImage }))
 vi.mock('@/lib/upload-queue', () => ({ enqueueFiles: mocks.enqueueFiles }))
-vi.mock('@/lib/upload-manager', () => ({ startDrain: mocks.startDrain }))
+vi.mock('@/lib/upload-manager', () => ({
+  startDrain: mocks.startDrain,
+  announceBatch: mocks.announceBatch,
+  settleAnnounced: mocks.settleAnnounced,
+}))
 
 import { useBulkCreateItems } from '@/lib/hooks/use-items'
 
@@ -57,5 +63,11 @@ describe('useBulkCreateItems staging', () => {
       'drain',
     ])
     expect(outcome).toEqual({ staged: 3, unprotected: null })
+    expect(mocks.announceBatch).toHaveBeenCalledWith(3)
+    const settledCount = mocks.settleAnnounced.mock.calls.reduce(
+      (sum, [n]) => sum + ((n as number | undefined) ?? 1),
+      0
+    )
+    expect(settledCount).toBe(3)
   })
 })

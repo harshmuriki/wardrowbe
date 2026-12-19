@@ -376,7 +376,9 @@
     "photoAlt": "La foto da dividere",
     "removeBox": "Rimuovi il capo {number}",
     "retry": "Riprova",
-    "title": "Dividi la foto"
+    "title": "Dividi la foto",
+    "detect": "Rileva capi",
+    "detectPrompt": "Lascia che l'IA trovi ogni capo, oppure aggiungi tu un riquadro per ciascuno."
   },
   "title": "Il mio guardaroba",
   "uploadQueue": {

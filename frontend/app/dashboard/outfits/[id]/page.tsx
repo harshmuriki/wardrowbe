@@ -9,11 +9,13 @@ import {
   BookmarkPlus,
   CalendarClock,
   CalendarPlus,
+  Check,
   ChevronLeft,
   Loader2,
   Pencil,
   Star,
   Trash2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -26,7 +28,13 @@ import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
-import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
+import {
+  useAcceptOutfit,
+  useDeleteOutfit,
+  useOutfit,
+  useOutfits,
+  useRejectOutfit,
+} from '@/lib/hooks/use-outfits';
 import { useWearToday } from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
@@ -50,6 +58,9 @@ export default function OutfitDetailPage() {
   // The page renders its own not-found / failed state, so the query does not also toast.
   const { data: outfit, isLoading, error } = useOutfit(outfitId, { toastsOwnErrors: true });
   const deleteMutation = useDeleteOutfit();
+  const acceptOutfit = useAcceptOutfit();
+  const rejectOutfit = useRejectOutfit();
+  const tDash = useTranslations('dashboard');
   const wearTodayMutation = useWearToday(outfitId ?? '');
   const getUserToday = useUserToday();
 
@@ -115,7 +126,27 @@ export default function OutfitDetailPage() {
     }
   };
 
+  const handleAccept = async () => {
+    try {
+      await acceptOutfit.mutateAsync(outfit.id);
+      toast.success(tDash('pendingOutfits.accepted'));
+    } catch (error) {
+      toast.error(describeError(error, tDash('pendingOutfits.acceptFailed')));
+    }
+  };
+
+  const handleReject = async () => {
+    try {
+      await rejectOutfit.mutateAsync(outfit.id);
+      toast.success(tDash('pendingOutfits.dismissed'));
+    } catch (error) {
+      toast.error(describeError(error, tDash('pendingOutfits.dismissFailed')));
+    }
+  };
+
   const title = getTitle(outfit);
+  const isPending = outfit.status === 'pending';
+  const responding = acceptOutfit.isPending || rejectOutfit.isPending;
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -173,6 +204,32 @@ export default function OutfitDetailPage() {
         )}
 
       </div>
+
+      {isPending && (
+        <Card className="border-primary/40">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <p className="min-w-0 flex-1 basis-48 text-sm">{t('detail.pendingPrompt')}</p>
+            <div className="flex shrink-0 gap-2">
+              <Button variant="outline" onClick={handleReject} disabled={responding}>
+                {rejectOutfit.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <X className="h-4 w-4 mr-2" />
+                )}
+                {t('detail.dismiss')}
+              </Button>
+              <Button onClick={handleAccept} disabled={responding}>
+                {acceptOutfit.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4 mr-2" />
+                )}
+                {t('detail.accept')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <LineageCard outfit={outfit} />
 

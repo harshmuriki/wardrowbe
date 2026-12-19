@@ -376,7 +376,9 @@
     "photoAlt": "Das Foto zum Aufteilen",
     "removeBox": "Kleidungsstück {number} entfernen",
     "retry": "Erneut versuchen",
-    "title": "Foto aufteilen"
+    "title": "Foto aufteilen",
+    "detect": "Kleidungsstücke erkennen",
+    "detectPrompt": "Lass die KI jedes Kleidungsstück finden oder füge selbst für jedes einen Rahmen hinzu."
   },
   "title": "Mein Kleiderschrank",
   "uploadQueue": {

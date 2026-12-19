@@ -74,7 +74,10 @@
     "logWear": "Enregistrer le port",
     "wearLogged": "Port enregistré",
     "notFound": "Cette tenue est introuvable. Elle a peut-être été supprimée.",
-    "loadError": "Impossible de charger cette tenue."
+    "loadError": "Impossible de charger cette tenue.",
+    "pendingPrompt": "Cette suggestion attend votre réponse.",
+    "accept": "Accepter",
+    "dismiss": "Ignorer"
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

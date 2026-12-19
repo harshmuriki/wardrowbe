@@ -74,7 +74,10 @@
     "logWear": "Registra utilizzo",
     "wearLogged": "Utilizzo registrato",
     "notFound": "Impossibile trovare questo outfit. Potrebbe essere stato eliminato.",
-    "loadError": "Impossibile caricare questo outfit."
+    "loadError": "Impossibile caricare questo outfit.",
+    "pendingPrompt": "Questo suggerimento attende la tua risposta.",
+    "accept": "Accetta",
+    "dismiss": "Ignora"
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",

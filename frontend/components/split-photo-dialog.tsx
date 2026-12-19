@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Plus, X } from 'lucide-react';
+import { Loader2, Plus, Sparkles, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -50,7 +50,9 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
   const t = useTranslations('wardrobe.splitPhoto');
   const tc = useTranslations('common');
   const describeError = useDescribeError();
-  const detect = useGarmentDetection(itemId, open);
+  // Detection sends the photo to the AI, so it waits for an explicit request.
+  const [detectRequested, setDetectRequested] = useState(false);
+  const detect = useGarmentDetection(itemId, open && detectRequested);
   const split = useSplitItem();
   const [boxes, setBoxes] = useState<NumberedBox[]>([]);
   const nextKey = useRef(1);
@@ -208,7 +210,16 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
           </div>
         )}
         {noneFound && <p className="text-sm text-muted-foreground">{t('noneFound')}</p>}
-        {!detecting && !detectFailed && !noneFound && (
+        {!detectRequested && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3">
+            <p className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">{t('detectPrompt')}</p>
+            <Button size="sm" className="shrink-0" onClick={() => setDetectRequested(true)}>
+              <Sparkles className="mr-1 h-4 w-4" />
+              {t('detect')}
+            </Button>
+          </div>
+        )}
+        {!detecting && !detectFailed && !noneFound && (boxes.length > 0 || detectRequested) && (
           <p className="text-xs text-muted-foreground">{t('hint')}</p>
         )}
 

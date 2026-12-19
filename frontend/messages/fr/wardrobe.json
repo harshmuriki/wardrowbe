@@ -376,7 +376,9 @@
     "photoAlt": "La photo à diviser",
     "removeBox": "Retirer le vêtement {number}",
     "retry": "Réessayer",
-    "title": "Diviser la photo"
+    "title": "Diviser la photo",
+    "detect": "Détecter les vêtements",
+    "detectPrompt": "Laissez l'IA trouver chaque vêtement, ou ajoutez vous-même un cadre pour chacun."
   },
   "title": "Ma Garde-robe",
   "uploadQueue": {

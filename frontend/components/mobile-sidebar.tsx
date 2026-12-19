@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, Home, Shirt, Sparkles, Layers, LayoutGrid, History, BarChart3, Brain, Settings, Users, Bell, HeartHandshake } from 'lucide-react';
@@ -18,6 +18,13 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
   const pathname = usePathname();
   const t = useTranslations('nav');
   const aiUiEnabled = useAiUiEnabled();
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // A closed menu is only slid off-screen, so take its links out of the tab order and
+  // the accessibility tree. React 18 has no `inert` prop, hence the DOM property.
+  useEffect(() => {
+    if (rootRef.current) rootRef.current.inert = !open;
+  }, [open]);
 
   const navigation = [
     { name: t('dashboard'), href: '/dashboard', icon: Home },
@@ -53,7 +60,11 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
   }, [open, onClose]);
 
   return (
-    <div className={cn('lg:hidden', !open && 'pointer-events-none')}>
+    <div
+      ref={rootRef}
+      aria-hidden={open ? undefined : true}
+      className={cn('lg:hidden', !open && 'pointer-events-none')}
+    >
       {/* Backdrop */}
       <div
         className={cn(

@@ -376,7 +376,9 @@
     "photoAlt": "The photo to split",
     "removeBox": "Remove garment {number}",
     "retry": "Try again",
-    "title": "Split photo"
+    "title": "Split photo",
+    "detect": "Detect garments",
+    "detectPrompt": "Let the AI find each garment, or add a box for each one yourself."
   },
   "title": "My Wardrobe",
   "uploadQueue": {

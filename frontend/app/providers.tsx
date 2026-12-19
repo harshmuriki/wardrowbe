@@ -11,6 +11,15 @@ import { ProfileLocaleSync } from '@/components/profile-locale-sync';
 import { ProfileTimezoneSync } from '@/components/profile-timezone-sync';
 import { useDescribeError } from '@/lib/errors';
 import { createQueryClient } from '@/lib/query-client';
+import { TOAST_BOTTOM_VAR, useToastBottomOffset } from '@/lib/toast-offset';
+
+// Toasts sit at the bottom, above the phone nav and any bottom bar or card, so they never
+// cover a dialog's title or close button at the top.
+const TOAST_OFFSET = {
+  bottom: `var(${TOAST_BOTTOM_VAR}, 16px)`,
+  left: 'calc(16px + env(safe-area-inset-left))',
+  right: 'calc(16px + env(safe-area-inset-right))',
+};
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const describe = useDescribeError();
@@ -19,6 +28,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     describeRef.current = describe;
   }, [describe]);
+  useToastBottomOffset();
   const [queryClient] = useState(() =>
     createQueryClient((error) => describeRef.current(error))
   );
@@ -38,7 +48,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
             {children}
             <Toaster
               richColors
-              position="top-center"
+              position="bottom-center"
+              offset={TOAST_OFFSET}
+              mobileOffset={TOAST_OFFSET}
               containerAriaLabel={tCommon('notificationsRegion')}
             />
           </ThemeProvider>

@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "图片格式无效",
   "INVALID_IMAGE_PATH": "该图片链接无效。",
   "INVALID_INPUT": "请求无效。",
-  "INVALID_INVITE_CODE": "邀请码无效",
+  "INVALID_INVITE_CODE": "该邀请码无效，请检查后重试。",
   "INVALID_PUSH_TOKEN": "无法为此设备注册通知，请重试。",
   "INVALID_TAG_VALUE": "有标签的值不在列表中。请重新选择后保存。",
   "INVALID_TIMEZONE": "该时区无效。请使用类似 Europe/London 的名称。",

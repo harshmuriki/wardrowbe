@@ -376,7 +376,9 @@
     "photoAlt": "分割する写真",
     "removeBox": "アイテム {number} を削除",
     "retry": "再試行",
-    "title": "写真を分割"
+    "title": "写真を分割",
+    "detect": "衣類を検出",
+    "detectPrompt": "AIに各衣類を見つけてもらうか、自分で枠を追加してください。"
   },
   "title": "マイワードローブ",
   "uploadQueue": {

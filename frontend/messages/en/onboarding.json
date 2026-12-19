@@ -31,7 +31,7 @@
     "typeLabel": "What type of clothing is this?",
     "typePlaceholder": "Select type...",
     "uploadError": "Failed to upload item. Please try again.",
-    "uploadPrompt": "Click to upload or take photo",
+    "uploadPrompt": "Tap or click to upload, or take a photo",
     "uploadSuccess": "Item added to your wardrobe!"
   },
   "location": {

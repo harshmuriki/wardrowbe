@@ -351,7 +351,7 @@ export default function StudioEditorPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="flex-1 sm:flex-none"
+                className="h-auto min-h-9 min-w-0 flex-1 basis-0 whitespace-normal py-1.5 text-center leading-tight sm:flex-none sm:basis-auto"
                 disabled={!canSave}
                 onClick={() => handleSave(true)}
               >
@@ -362,7 +362,12 @@ export default function StudioEditorPage() {
                 )}
               </Button>
             )}
-            <Button size="sm" className="flex-1 sm:flex-none" disabled={!canSave} onClick={() => handleSave(false)}>
+            <Button
+              size="sm"
+              className="h-auto min-h-9 min-w-0 flex-1 basis-0 whitespace-normal py-1.5 text-center leading-tight sm:flex-none sm:basis-auto"
+              disabled={!canSave}
+              onClick={() => handleSave(false)}
+            >
               {mutationPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : isEditMode ? (

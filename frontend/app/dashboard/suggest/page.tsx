@@ -771,13 +771,13 @@ function SuggestContent() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-16 border-dashed border-2 flex items-center justify-center gap-3 hover:border-primary/60 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground"
+                    className="w-full h-auto min-h-16 whitespace-normal py-3 px-3 border-dashed border-2 flex items-center justify-center gap-3 hover:border-primary/60 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground"
                     onClick={() => setIsItemPickerOpen(true)}
                   >
-                    <div className="p-2 rounded-full bg-muted">
+                    <div className="p-2 rounded-full bg-muted shrink-0">
                       <Plus className="h-4 w-4" />
                     </div>
-                    <div className="text-left">
+                    <div className="min-w-0 text-left">
                       <span className="text-sm font-medium block text-foreground">
                         {t('baseItem.chooseItem')}
                       </span>
@@ -809,9 +809,11 @@ function SuggestContent() {
                           <Badge variant="default" className="text-[10px] px-1.5 py-0">
                             {t('baseItem.mustInclude')}
                           </Badge>
-                          <Badge variant="secondary" className="text-[10px] capitalize px-1.5 py-0">
-                            {typeLabel(selectedItem.type)}
-                          </Badge>
+                          {selectedItem.name && (
+                            <Badge variant="secondary" className="text-[10px] capitalize px-1.5 py-0">
+                              {typeLabel(selectedItem.type)}
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-sm font-medium truncate">
                           {selectedItem.name || typeLabel(selectedItem.type)}

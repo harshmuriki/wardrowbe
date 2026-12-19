@@ -74,7 +74,10 @@
     "logWear": "Log wear",
     "wearLogged": "Wear logged",
     "notFound": "This outfit could not be found. It may have been deleted.",
-    "loadError": "Could not load this outfit."
+    "loadError": "Could not load this outfit.",
+    "pendingPrompt": "This suggestion is waiting for your answer.",
+    "accept": "Accept",
+    "dismiss": "Dismiss"
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",

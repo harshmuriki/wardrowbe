@@ -376,7 +376,9 @@
     "photoAlt": "要拆分的照片",
     "removeBox": "移除衣物 {number}",
     "retry": "重試",
-    "title": "拆分照片"
+    "title": "拆分照片",
+    "detect": "辨識衣物",
+    "detectPrompt": "讓 AI 找出每件衣物，或自行為每件新增一個框。"
   },
   "title": "我的衣櫥",
   "uploadQueue": {

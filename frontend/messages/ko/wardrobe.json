@@ -376,7 +376,9 @@
     "photoAlt": "나눌 사진",
     "removeBox": "의류 {number} 삭제",
     "retry": "다시 시도",
-    "title": "사진 나누기"
+    "title": "사진 나누기",
+    "detect": "옷 감지하기",
+    "detectPrompt": "AI가 각 옷을 찾게 하거나 직접 상자를 추가하세요."
   },
   "title": "내 옷장",
   "uploadQueue": {

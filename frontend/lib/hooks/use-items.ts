@@ -28,7 +28,7 @@ import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
 import { chunkArray } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
 import { compressImage } from '@/lib/image-compress';
-import { startDrain } from '@/lib/upload-manager';
+import { announceBatch, settleAnnounced, startDrain } from '@/lib/upload-manager';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import {
   invalidateDeletedItemCaches,
@@ -1262,11 +1262,24 @@ export function useBulkCreateItems() {
       // staged survives the tab closing while the rest are still compressing.
       const staged: string[] = [];
       const unprotectedFiles: File[] = [];
-      for (const file of files) {
-        const result = await enqueueFiles([await compressImage(file)], skipAi);
-        staged.push(...result.staged);
-        unprotectedFiles.push(...result.unprotected);
-        if (result.staged.length > 0) void startDrain();
+      // The progress card counts the whole import from the start.
+      announceBatch(files.length);
+      let settled = 0;
+      try {
+        for (const file of files) {
+          let result: Awaited<ReturnType<typeof enqueueFiles>>;
+          try {
+            result = await enqueueFiles([await compressImage(file)], skipAi);
+          } finally {
+            settleAnnounced();
+            settled += 1;
+          }
+          staged.push(...result.staged);
+          unprotectedFiles.push(...result.unprotected);
+          if (result.staged.length > 0) void startDrain();
+        }
+      } finally {
+        settleAnnounced(files.length - settled);
       }
 
       let unprotected: BulkUploadResponse | null = null;

@@ -31,7 +31,7 @@
     "typeLabel": "Um welche Art von Kleidung handelt es sich?",
     "typePlaceholder": "Typ auswählen...",
     "uploadError": "Stück konnte nicht hochgeladen werden. Bitte versuche es erneut.",
-    "uploadPrompt": "Klicken zum Hochladen oder Foto aufnehmen",
+    "uploadPrompt": "Tippen oder klicken zum Hochladen oder Foto aufnehmen",
     "uploadSuccess": "Stück zu deinem Kleiderschrank hinzugefügt!"
   },
   "location": {

@@ -31,7 +31,7 @@
     "typeLabel": "這是什麼類型的衣物？",
     "typePlaceholder": "選擇類型...",
     "uploadError": "上傳單品失敗，請重試。",
-    "uploadPrompt": "點擊上傳或拍照",
+    "uploadPrompt": "輕點或點擊上傳，或拍照",
     "uploadSuccess": "單品已新增至你的衣櫥！"
   },
   "location": {

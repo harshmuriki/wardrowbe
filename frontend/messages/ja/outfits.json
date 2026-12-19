@@ -74,7 +74,10 @@
     "logWear": "着用を記録",
     "wearLogged": "着用を記録しました",
     "notFound": "このコーディネートが見つかりません。削除された可能性があります。",
-    "loadError": "このコーディネートを読み込めませんでした。"
+    "loadError": "このコーディネートを読み込めませんでした。",
+    "pendingPrompt": "この提案はあなたの返答を待っています。",
+    "accept": "承認",
+    "dismiss": "却下"
   },
   "details": {
     "addedItems": "AIが{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を追加しました",

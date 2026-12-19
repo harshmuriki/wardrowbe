@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "Invalid image format",
   "INVALID_IMAGE_PATH": "That image link isn't valid.",
   "INVALID_INPUT": "The request was not valid.",
-  "INVALID_INVITE_CODE": "Invalid invite code",
+  "INVALID_INVITE_CODE": "That invite code isn't valid. Check it and try again.",
   "INVALID_PUSH_TOKEN": "We couldn't register this device for notifications. Please try again.",
   "INVALID_TAG_VALUE": "A tag has a value that isn't on the list. Pick it again and save.",
   "INVALID_TIMEZONE": "That time zone isn't valid. Use a name like Europe/London.",

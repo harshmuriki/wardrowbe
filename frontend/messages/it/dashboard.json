@@ -63,5 +63,6 @@
     "outfits": "Outfit",
     "title": "Questa settimana"
   },
-  "welcomeBack": "Bentornato, {name}"
+  "welcomeBack": "Bentornato, {name}",
+  "welcome": "Benvenuto, {name}"
 }

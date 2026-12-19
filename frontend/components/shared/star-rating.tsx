@@ -21,7 +21,9 @@ export function StarRatingInput({ value, onChange, starClassName = 'h-6 w-6' }: 
   const [hovered, setHovered] = useState(0);
 
   return (
-    <div className="flex gap-1" onMouseLeave={() => setHovered(0)}>
+    // Each star gets 8px of padding so its tap target is at least 40px; the negative margin
+    // keeps the row lined up with the surrounding content.
+    <div className="-m-2 flex" onMouseLeave={() => setHovered(0)}>
       {RATING_STARS.map((star) => (
         <button
           key={star}
@@ -30,7 +32,7 @@ export function StarRatingInput({ value, onChange, starClassName = 'h-6 w-6' }: 
           aria-pressed={star === value}
           onMouseEnter={() => setHovered(star)}
           onClick={() => onChange(star)}
-          className="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:scale-110 transition-transform"
+          className="rounded p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 hover:scale-110 transition-transform"
         >
           <Star
             aria-hidden="true"

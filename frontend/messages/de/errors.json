@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "Ungültiges Bildformat",
   "INVALID_IMAGE_PATH": "Dieser Bildlink ist ungültig.",
   "INVALID_INPUT": "Die Anfrage war nicht gültig.",
-  "INVALID_INVITE_CODE": "Ungültiger Einladungscode",
+  "INVALID_INVITE_CODE": "Dieser Einladungscode ist ungültig. Prüfe ihn und versuche es erneut.",
   "INVALID_PUSH_TOKEN": "Dieses Gerät konnte nicht für Benachrichtigungen registriert werden. Bitte versuche es erneut.",
   "INVALID_TAG_VALUE": "Ein Tag hat einen Wert, der nicht in der Liste steht. Wähle ihn erneut aus und speichere.",
   "INVALID_TIMEZONE": "Diese Zeitzone ist ungültig. Verwende einen Namen wie Europe/London.",

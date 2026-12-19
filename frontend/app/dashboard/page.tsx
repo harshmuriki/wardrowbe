@@ -624,12 +624,18 @@ export default function DashboardPage() {
   const { data: session } = useSession();
   const t = useTranslations('dashboard');
   const scheduledOutfits = useScheduledOutfitsEnabled();
+  const { data: analytics } = useAnalytics();
+  const firstName = session?.user?.name?.split(' ')[0] || t('userFallback');
+  // "Welcome back" only once we know the user has used the app before.
+  const returning =
+    analytics !== undefined &&
+    (analytics.wardrobe.total_items > 0 || analytics.wardrobe.total_outfits > 0);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
-          {t('welcomeBack', { name: session?.user?.name?.split(' ')[0] || t('userFallback') })}
+          {returning ? t('welcomeBack', { name: firstName }) : t('welcome', { name: firstName })}
         </h1>
         <p className="text-muted-foreground">
           {t('subtitle')}

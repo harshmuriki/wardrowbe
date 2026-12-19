@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "圖片格式無效",
   "INVALID_IMAGE_PATH": "該圖片連結無效。",
   "INVALID_INPUT": "請求無效。",
-  "INVALID_INVITE_CODE": "邀請碼無效",
+  "INVALID_INVITE_CODE": "此邀請碼無效，請檢查後重試。",
   "INVALID_PUSH_TOKEN": "無法為此裝置註冊通知，請再試一次。",
   "INVALID_TAG_VALUE": "有標籤的值不在清單中。請重新選擇後儲存。",
   "INVALID_TIMEZONE": "該時區無效。請使用類似 Europe/London 的名稱。",

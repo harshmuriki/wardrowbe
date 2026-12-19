@@ -98,5 +98,10 @@
     "joined": "成功加入家庭！",
     "nameUpdateFailed": "更新家庭名称失败",
     "nameUpdated": "家庭名称已更新"
+  },
+  "regenerateConfirm": {
+    "title": "生成新的邀请码？",
+    "description": "当前邀请码将立即失效。尚未加入的人需要使用新的邀请码。",
+    "confirm": "生成新邀请码"
   }
 }

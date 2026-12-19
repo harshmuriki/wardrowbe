@@ -47,14 +47,14 @@ export function ChannelCard({
   return (
     <Card>
       <CardContent className="pt-6">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
               {CHANNEL_ICONS[setting.channel]}
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="font-medium">{t(`channels.types.${setting.channel}`)}</p>
-              <p className="text-sm text-muted-foreground">{details[setting.channel]}</p>
+              <p className="truncate text-sm text-muted-foreground">{details[setting.channel]}</p>
               {configProblem && (
                 <>
                   <p className="text-sm text-destructive">{configProblem}</p>
@@ -64,12 +64,13 @@ export function ChannelCard({
             </div>
           </div>
           <Switch
+            className="shrink-0"
             checked={setting.enabled}
             onCheckedChange={onToggle}
             aria-label={t('channels.enableChannel', { channel: t(`channels.types.${setting.channel}`) })}
           />
         </div>
-        <div className="flex items-center gap-2 mt-4">
+        <div className="flex flex-wrap items-center gap-2 mt-4">
           <Button
             variant="outline"
             size="sm"

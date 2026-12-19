@@ -98,5 +98,10 @@
     "joined": "已加入家庭！",
     "nameUpdateFailed": "更新家庭名稱失敗",
     "nameUpdated": "家庭名稱已更新"
+  },
+  "regenerateConfirm": {
+    "title": "產生新的邀請碼？",
+    "description": "目前的邀請碼將立即失效。尚未加入的人需要使用新的邀請碼。",
+    "confirm": "產生新邀請碼"
   }
 }
