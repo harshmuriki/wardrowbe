@@ -58,6 +58,7 @@ export function useCreateFamily() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (name: string) => {
       applySessionToken(session);
       return api.post<FamilyCreateResponse>('/families', { name });
@@ -71,6 +72,7 @@ export function useUpdateFamily() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (name: string) => {
       applySessionToken(session);
       return api.patch<Family>('/families/me', { name });
@@ -86,6 +88,7 @@ export function useJoinFamily() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (inviteCode: string) => {
       applySessionToken(session);
       return api.post<JoinFamilyResponse>('/families/join', { invite_code: inviteCode });
@@ -125,6 +128,7 @@ export function useRegenerateInviteCode() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async () => {
       applySessionToken(session);
       return api.post<{ invite_code: string }>('/families/me/regenerate-code');
@@ -140,6 +144,7 @@ export function useInviteMember() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({ email, role }: { email: string; role?: string }) => {
       applySessionToken(session);
       return api.post<{ id: string; email: string; expires_at: string; email_sent: boolean }>(

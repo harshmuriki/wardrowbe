@@ -84,6 +84,7 @@ export function useCreateNotificationSetting() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (data: {
       channel: ManualNotificationChannel;
       enabled: boolean;
@@ -104,6 +105,7 @@ export function useUpdateNotificationSetting() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({
       id,
       data,
@@ -125,6 +127,7 @@ export function useDeleteNotificationSetting() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (id: string) => {
       applySessionToken(session);
       return api.delete(`/notifications/settings/${id}`);
@@ -139,6 +142,7 @@ export function useTestNotificationSetting() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (id: string) => {
       applySessionToken(session);
       return api.post<{ success: boolean; message: string }>(
@@ -164,6 +168,7 @@ export function useCreateSchedule() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (data: {
       day_of_week: number;
       notification_time: string;
@@ -185,6 +190,7 @@ export function useUpdateSchedule() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async ({
       id,
       data,
@@ -206,6 +212,7 @@ export function useDeleteSchedule() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (id: string) => {
       applySessionToken(session);
       return api.delete(`/notifications/schedules/${id}`);
@@ -244,6 +251,7 @@ export function useRegisterWebPush() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (subscription: PushSubscriptionJSON) => {
       applySessionToken(session);
       return api.post<NotificationSettings>('/notifications/web-push/subscription', {

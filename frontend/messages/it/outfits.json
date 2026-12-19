@@ -83,7 +83,9 @@
     "logWear": "Registra utilizzo",
     "wearLogged": "Utilizzo registrato",
     "photoAlt": "Foto di {title}",
-    "photos": "Foto"
+    "photos": "Foto",
+    "notFound": "Impossibile trovare questo outfit. Potrebbe essere stato eliminato.",
+    "loadError": "Impossibile caricare questo outfit."
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",

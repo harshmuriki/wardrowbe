@@ -18,11 +18,12 @@ export function usePreferences() {
   });
 }
 
-export function useUpdatePreferences() {
+export function useUpdatePreferences({ toastsOwnErrors = false } = {}) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors },
     mutationFn: (data: Partial<Preferences>) => {
       applySessionToken(session);
       return api.patch<Preferences>('/users/me/preferences', data);
@@ -53,6 +54,7 @@ export function useSetItemExcluded() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: ({ itemId, excluded }: { itemId: string; excluded: boolean }) => {
       applySessionToken(session);
       const path = `/users/me/preferences/excluded-items/${itemId}`;

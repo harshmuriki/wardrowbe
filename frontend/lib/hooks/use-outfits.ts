@@ -158,11 +158,12 @@ function mapCachedOutfitPages(
   return update(cached);
 }
 
-export function useOutfit(outfitId: string | undefined) {
+export function useOutfit(outfitId: string | undefined, { toastsOwnErrors = false } = {}) {
   const { status } = useSession();
   useSetTokenIfAvailable();
 
   return useQuery({
+    meta: { toastsOwnErrors },
     queryKey: queryKeys.outfit(outfitId ?? ''),
     queryFn: () => api.get<Outfit>(`/outfits/${outfitId}`),
     enabled: !!outfitId && status !== 'loading',
@@ -173,6 +174,7 @@ export function useAcceptOutfit() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/accept`),
     onSuccess: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
@@ -187,6 +189,7 @@ export function useRejectOutfit() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/reject`),
     onSuccess: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
@@ -201,6 +204,7 @@ export function useSubmitFeedback() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: ({ outfitId, feedback }: { outfitId: string; feedback: FeedbackData }) =>
       api.post<FeedbackResponse>(`/outfits/${outfitId}/feedback`, feedback),
     onSuccess: (_, { outfitId, feedback }) => {
@@ -214,6 +218,7 @@ export function useDeleteOutfit() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (outfitId: string) => api.delete<void>(`/outfits/${outfitId}`),
     onSuccess: () => {
       invalidateOutfitCaches(queryClient);
@@ -240,6 +245,7 @@ export function useBulkDeleteOutfits() {
   const { data: session } = useSession();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: async (params: BulkOutfitOperationParams) => {
       applySessionToken(session);
       if (params.select_all) {
@@ -339,6 +345,7 @@ export function useSubmitFamilyRating() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: ({ outfitId, rating, comment }: { outfitId: string; rating: number; comment?: string }) =>
       api.post<FamilyRating>(`/outfits/${outfitId}/family-rating`, { rating, comment }),
     onSuccess: (_, { outfitId }) => {
@@ -366,6 +373,7 @@ export function useDeleteFamilyRating() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (outfitId: string) => api.delete<void>(`/outfits/${outfitId}/family-rating`),
     onSuccess: (_, outfitId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });

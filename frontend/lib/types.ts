@@ -27,8 +27,8 @@ export interface Item {
   type: string;
   subtype?: string | null;
   name?: string;
-  brand?: string;
-  notes?: string;
+  brand?: string | null;
+  notes?: string | null;
   purchase_date?: string;
   purchase_price?: number;
   favorite: boolean;

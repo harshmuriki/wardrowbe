@@ -23,6 +23,7 @@ export function useCreateStudioOutfit() {
   const qc = useQueryClient();
   useSetTokenIfAvailable();
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (payload: StudioCreatePayload) =>
       api.post<Outfit>('/outfits/studio', payload),
     // The Studio shows its own message, or the worn-outfit dialog, when saving fails.
@@ -64,6 +65,7 @@ export function useCloneToLookbook(sourceOutfitId: string) {
   const qc = useQueryClient();
   useSetTokenIfAvailable();
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (payload: { name: string }) =>
       api.post<Outfit>(`/outfits/${sourceOutfitId}/clone-to-lookbook`, payload),
     onSuccess: () => {
@@ -76,6 +78,7 @@ export function useWearToday(templateId: string) {
   const qc = useQueryClient();
   useSetTokenIfAvailable();
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: (payload: { scheduled_for?: string | null }) =>
       api.post<Outfit>(`/outfits/${templateId}/wear-today`, payload),
     onSuccess: () => {
@@ -147,6 +150,7 @@ export function usePatchOutfit() {
   const qc = useQueryClient();
   useSetTokenIfAvailable();
   return useMutation({
+    meta: { toastsOwnErrors: true },
     mutationFn: ({ id, payload }: { id: string; payload: PatchOutfitPayload }) =>
       api.patch<Outfit>(`/outfits/${id}`, payload),
     meta: { toastsOwnErrors: true },

@@ -83,7 +83,9 @@
     "logWear": "記錄穿著",
     "wearLogged": "已記錄穿著",
     "photoAlt": "{title}的照片",
-    "photos": "照片"
+    "photos": "照片",
+    "notFound": "找不到這套穿搭，可能已被刪除。",
+    "loadError": "無法載入這套穿搭。"
   },
   "details": {
     "addedItems": "已從 AI 新增 {count, plural, one {# 件單品} other {# 件單品}}",

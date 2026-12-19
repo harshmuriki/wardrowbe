@@ -83,7 +83,9 @@
     "logWear": "Enregistrer le port",
     "wearLogged": "Port enregistré",
     "photoAlt": "Photo de {title}",
-    "photos": "Photos"
+    "photos": "Photos",
+    "notFound": "Cette tenue est introuvable. Elle a peut-être été supprimée.",
+    "loadError": "Impossible de charger cette tenue."
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

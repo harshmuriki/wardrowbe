@@ -254,7 +254,7 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
                     placeholder={t('family.inviteCodePlaceholder')}
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                    className="font-mono uppercase"
+                    className="font-mono uppercase placeholder:normal-case"
                   />
                 </div>
                 <Button
@@ -437,7 +437,7 @@ function PreferencesStep({ onNext, onSkip }: { onNext: () => void; onSkip: () =>
   const [avoidColors, setAvoidColors] = useState<string[]>([]);
   const [styleProfile, setStyleProfile] = useState<StyleProfile>(DEFAULT_STYLE_PROFILE);
   const [saving, setSaving] = useState(false);
-  const updatePreferences = useUpdatePreferences();
+  const updatePreferences = useUpdatePreferences({ toastsOwnErrors: true });
   const t = useTranslations('onboarding');
   const tc = useTranslations('common');
   const tStyles = useTranslations('constants.styles');
@@ -612,7 +612,7 @@ function UploadStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [itemType, setItemType] = useState('');
-  const createItem = useCreateItem();
+  const createItem = useCreateItem({ toastsOwnErrors: true });
   const t = useTranslations('onboarding');
   const clothingTypes = useClothingTypes();
 
