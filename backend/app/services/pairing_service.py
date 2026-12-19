@@ -22,7 +22,7 @@ from app.services.ai_service import AIResponseTruncatedError, AIService, require
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
-from app.utils.prompts import load_prompt, picked_item_ids
+from app.utils.prompts import load_prompt, picked_item_ids, replace_item_references
 from app.utils.timezone import get_user_today
 
 logger = logging.getLogger(__name__)
@@ -96,6 +96,27 @@ class PairingService:
             parts.insert(0, f'"{item.name}"')
 
         return " | ".join(parts)
+
+    @staticmethod
+    def _item_label(item: ClothingItem) -> str:
+        if item.name:
+            return item.name
+        kind = item.subtype or item.type or "item"
+        if item.primary_color:
+            return f"the {item.primary_color.replace('-', ' ')} {kind}"
+        return f"the {kind}"
+
+    @staticmethod
+    def _without_item_numbers(pairing: dict, labels: dict[int, str]) -> dict:
+        cleaned = dict(pairing)
+        for key in ("headline", "styling_tip"):
+            if key in cleaned:
+                cleaned[key] = replace_item_references(cleaned[key], labels)
+        if isinstance(cleaned.get("highlights"), list):
+            cleaned["highlights"] = [
+                replace_item_references(h, labels) for h in cleaned["highlights"]
+            ]
+        return cleaned
 
     def _format_items_for_prompt(
         self, source_item: ClothingItem, items: list[ClothingItem]
@@ -252,8 +273,16 @@ class PairingService:
         for item in available_items:
             item_type_map[item.id] = (item.type or "").lower()
 
+        items_by_id = {item.id: item for item in [source_item, *available_items]}
+        labels = {
+            num: self._item_label(items_by_id[item_id]) for num, item_id in number_map.items()
+        }
+
         for pairing in pairings_data[:num_pairings]:
+            if not isinstance(pairing, dict):
+                continue
             valid_ids = picked_item_ids(pairing.get("items"), number_map)
+            pairing = self._without_item_numbers(pairing, labels)
 
             # Ensure source item is included
             if source_item.id not in valid_ids:

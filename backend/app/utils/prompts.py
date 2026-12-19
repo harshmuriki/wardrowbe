@@ -94,3 +94,33 @@ def picked_item_ids(numbers: object, number_map: dict[int, UUID]) -> list[UUID]:
         elif number_map[num_int] not in picked:
             picked.append(number_map[num_int])
     return picked
+
+
+# Matches the ways a model leaks prompt labels into prose: "[3]", "Item 3", "item #3", "Items 3".
+_ITEM_REFERENCE = re.compile(r"\[\s*(\d+)\s*\]|\bitems?\s*#?\s*(\d+)\b", re.IGNORECASE)
+
+
+def replace_item_references(text: object, labels: dict[int, str]) -> object:
+    """Swap prompt item numbers in user-facing text for the item's label.
+
+    The prompt tells the model not to write them, but some models still do; the user never sees
+    the numbers, so "Item 3 adds contrast" is meaningless to them. An unknown number is dropped.
+    Non-string values pass through unchanged.
+    """
+    if not isinstance(text, str):
+        return text
+
+    def label_for(match: re.Match[str]) -> str:
+        number = int(match.group(1) or match.group(2))
+        label = labels.get(number, "")
+        # Keep a sentence-initial reference capitalised.
+        before = text[: match.start()].rstrip()
+        if label and (not before or before[-1] in ".!?"):
+            label = label[:1].upper() + label[1:]
+        return label
+
+    replaced = _ITEM_REFERENCE.sub(label_for, text)
+    # Tidy what a dropped reference leaves behind: doubled spaces, "( )", space before punctuation.
+    replaced = re.sub(r"\(\s*\)", "", replaced)
+    replaced = re.sub(r"\s+([,.;:!?)])", r"\1", replaced)
+    return re.sub(r"\s{2,}", " ", replaced).strip()
