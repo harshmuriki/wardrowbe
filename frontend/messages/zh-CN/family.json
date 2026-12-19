@@ -97,7 +97,8 @@
     "inviteSent": "邀请已发送！",
     "joined": "成功加入家庭！",
     "nameUpdateFailed": "更新家庭名称失败",
-    "nameUpdated": "家庭名称已更新"
+    "nameUpdated": "家庭名称已更新",
+    "copyFailed": "无法复制邀请码。请选中后手动复制。"
   },
   "regenerateConfirm": {
     "title": "生成新的邀请码？",

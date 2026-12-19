@@ -97,7 +97,8 @@
     "inviteSent": "招待を送信しました！",
     "joined": "ファミリーに参加しました！",
     "nameUpdateFailed": "ファミリー名の更新に失敗しました",
-    "nameUpdated": "ファミリー名を更新しました"
+    "nameUpdated": "ファミリー名を更新しました",
+    "copyFailed": "コードをコピーできませんでした。選択して手動でコピーしてください。"
   },
   "regenerateConfirm": {
     "title": "新しい招待コードを生成しますか？",

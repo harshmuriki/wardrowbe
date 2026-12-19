@@ -97,7 +97,8 @@
     "inviteSent": "Invito inviato!",
     "joined": "Ti sei unito alla famiglia!",
     "nameUpdateFailed": "Aggiornamento nome famiglia fallito",
-    "nameUpdated": "Nome famiglia aggiornato"
+    "nameUpdated": "Nome famiglia aggiornato",
+    "copyFailed": "Impossibile copiare il codice. Selezionalo e copialo manualmente."
   },
   "regenerateConfirm": {
     "title": "Generare un nuovo codice di invito?",
