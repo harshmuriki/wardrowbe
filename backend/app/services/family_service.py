@@ -3,7 +3,7 @@ import string
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -94,6 +94,17 @@ class FamilyService:
 
         user.family_id = family.id
         user.role = FamilyRole.member
+        # An email invite to this person is settled by joining, whichever way they joined;
+        # left pending it would stay listed (and resendable) for someone already a member.
+        await self.db.execute(
+            update(FamilyInvite)
+            .where(
+                FamilyInvite.family_id == family.id,
+                func.lower(FamilyInvite.email) == user.email.lower(),
+                FamilyInvite.accepted_at.is_(None),
+            )
+            .values(accepted_at=datetime.now(UTC))
+        )
         await self.db.flush()
 
         return family
