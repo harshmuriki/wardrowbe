@@ -41,6 +41,9 @@ interface BulkActionToolbarProps {
   isRotating?: boolean;
   isRemovingBackground?: boolean;
   variant?: BulkDeleteVariant;
+  // When the page has its own select-all control in its toolbar row, the floating bar
+  // only appears once something is selected, so it never sits over the grid for nothing.
+  onlyWithSelection?: boolean;
 }
 
 export function BulkActionToolbar({
@@ -60,6 +63,7 @@ export function BulkActionToolbar({
   isRotating = false,
   isRemovingBackground = false,
   variant = 'items',
+  onlyWithSelection = false,
 }: BulkActionToolbarProps) {
   const t = useTranslations('common');
   const tWardrobe = useTranslations('wardrobe');
@@ -83,6 +87,10 @@ export function BulkActionToolbar({
   const isEverythingSelected = hasSelection && selectedCount === totalItems;
   const canSelectAllMatching =
     selection.mode === 'some' && selection.selectedIds.size === pageItems && pageItems > 0 && pageItems < totalItems;
+
+  // Nothing to select (an empty wardrobe or no search results): the bar would only cover the
+  // empty state's call to action.
+  if (!hasSelection && (pageItems === 0 || onlyWithSelection)) return null;
 
   return (
     <div

@@ -51,3 +51,30 @@ describe('BulkActionToolbar select-all control', () => {
     expect(screen.getByText('selectAll').className).not.toContain('hidden')
   })
 })
+
+describe('BulkActionToolbar visibility', () => {
+  it('is not shown when there is nothing to select', () => {
+    renderToolbar({ mode: 'none', selectedIds: none, excludedIds: none }, 0, 0)
+
+    expect(screen.queryByRole('checkbox', { name: 'selectAll' })).not.toBeInTheDocument()
+  })
+
+  it('waits for a selection when the page has its own select-all control', () => {
+    const props = {
+      totalItems: 50,
+      pageItems: 20,
+      onSelectAll: vi.fn(),
+      onSelectAllMatching: vi.fn(),
+      onClear: vi.fn(),
+      onDelete: vi.fn(),
+      onlyWithSelection: true,
+    }
+    const { rerender } = render(
+      <BulkActionToolbar selection={{ mode: 'none', selectedIds: none, excludedIds: none }} {...props} />,
+    )
+    expect(screen.queryByRole('checkbox', { name: 'selectAll' })).not.toBeInTheDocument()
+
+    rerender(<BulkActionToolbar selection={{ mode: 'some', selectedIds: ids(2), excludedIds: none }} {...props} />)
+    expect(screen.getByRole('checkbox', { name: 'selectAll' })).toBeInTheDocument()
+  })
+})

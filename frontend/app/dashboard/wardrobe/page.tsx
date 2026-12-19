@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
+import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, Square, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -714,11 +714,25 @@ export default function WardrobePage() {
               </Button>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {search || activeFilterCount > 0
-              ? t('itemCountFiltered', { count: total })
-              : t('itemCount', { count: total })}
-          </p>
+          <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm text-muted-foreground">
+              {search || activeFilterCount > 0
+                ? t('itemCountFiltered', { count: total })
+                : t('itemCount', { count: total })}
+            </p>
+            {/* Selecting starts here, beside the count; the floating bar appears once something is selected. */}
+            {items.length > 0 && selection.mode === 'none' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-my-1 h-10 gap-1.5 px-2 text-sm"
+                onClick={handleSelectPage}
+              >
+                <Square className="h-4 w-4" aria-hidden="true" />
+                {tc('selectAll')}
+              </Button>
+            )}
+          </div>
           {(queuedCount > 0 || analyzingCount > 0 || errorCount > 0) && (
             <div className="flex items-center gap-2 mt-2">
               {analyzingCount > 0 && (
@@ -993,6 +1007,7 @@ export default function WardrobePage() {
         isRotating={bulkRotate.isPending}
         isRemovingBackground={bulkRemoveBackground.isPending}
         variant="items"
+        onlyWithSelection
       />
 
       <ExportDialog

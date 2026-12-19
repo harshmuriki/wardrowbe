@@ -759,7 +759,7 @@ function SuggestContent() {
               <div className="space-y-3 pt-1 border-t">
                 <div className="space-y-0.5">
                   <h2 className="font-semibold text-sm sm:text-base flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Sparkles className="h-4 w-4 shrink-0 text-primary" />
                     {t('baseItem.title')}
                   </h2>
                   <p className="text-xs text-muted-foreground">
