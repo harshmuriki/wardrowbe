@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WardrobePage from '@/app/dashboard/wardrobe/page'
 
@@ -54,7 +54,6 @@ vi.mock('@/lib/hooks/use-translated-constants', () => ({
 vi.mock('@/components/add-item-dialog', () => ({ AddItemDialog: () => null }))
 vi.mock('@/components/analysis-queue-panel', () => ({ AnalysisQueuePanel: () => null }))
 vi.mock('@/components/item-detail-dialog', () => ({ ItemDetailDialog: () => null }))
-vi.mock('@/components/bulk-action-toolbar', () => ({ BulkActionToolbar: () => null }))
 vi.mock('@/components/export-dialog', () => ({ ExportDialog: () => null }))
 
 describe('WardrobePage add buttons', () => {
@@ -95,5 +94,30 @@ describe('WardrobePage item card', () => {
     const photo = screen.getByAltText('Maxi dress')
     expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('object-cover')
+  })
+})
+
+describe('WardrobePage select all', () => {
+  afterEach(() => {
+    listed.items = []
+  })
+
+  it('offers no select-all control in an empty wardrobe', () => {
+    render(<WardrobePage />)
+
+    expect(screen.queryByText('selectAll')).not.toBeInTheDocument()
+    expect(screen.getByText('empty.addFirstItem')).toBeInTheDocument()
+  })
+
+  it('puts select all beside the count, and shows the floating bar only once something is selected', () => {
+    listed.items = [
+      { id: 'i1', type: 'shirt', name: 'Blue shirt', status: 'ready', tags: {}, colors: [], updated_at: '2026-12-01T00:00:00Z' },
+    ]
+    render(<WardrobePage />)
+
+    expect(document.querySelector('[data-bulk-toolbar]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'selectAll' }))
+    expect(document.querySelector('[data-bulk-toolbar]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'selectAll' })).not.toBeInTheDocument()
   })
 })

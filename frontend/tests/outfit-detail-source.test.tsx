@@ -173,3 +173,36 @@ describe('outfit detail source label', () => {
     outfit.scheduled_for = '2026-10-05'
   })
 })
+
+describe('outfit detail answer actions', () => {
+  const en = () => ({
+    outfits: messages('en', 'outfits'),
+    common: messages('en', 'common'),
+    history: messages('en', 'history'),
+    constants: messages('en', 'constants'),
+    dashboard: messages('en', 'dashboard'),
+  })
+  const target = outfit as unknown as { status?: string; source: string }
+
+  afterEach(() => {
+    delete target.status
+    target.source = 'on_demand'
+  })
+
+  it.each([
+    ['an unanswered suggestion', 'pending', 'on_demand', true],
+    ['an accepted suggestion', 'accepted', 'on_demand', false],
+    ['a studio outfit, which stays pending on purpose', 'pending', 'manual', false],
+  ])('%s', (_case, status, source, offered) => {
+    target.status = status
+    target.source = source
+    const msgs = en()
+    render(
+      <NextIntlClientProvider locale="en" messages={msgs} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.queryByRole('button', { name: msgs.outfits.detail.accept }) !== null).toBe(offered)
+    expect(screen.queryByRole('button', { name: msgs.outfits.detail.dismiss }) !== null).toBe(offered)
+  })
+})

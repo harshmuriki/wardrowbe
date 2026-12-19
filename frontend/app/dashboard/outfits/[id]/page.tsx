@@ -42,6 +42,7 @@ import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-const
 import { useDescribeError } from '@/lib/errors';
 import { ApiError } from '@/lib/api';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
+import { awaitsResponse } from '@/lib/outfits/outfit-response';
 
 export default function OutfitDetailPage() {
   const typeLabel = useTypeLabel();
@@ -145,7 +146,8 @@ export default function OutfitDetailPage() {
   };
 
   const title = getTitle(outfit);
-  const isPending = outfit.status === 'pending';
+  // Only an unanswered suggestion asks for an answer; studio outfits stay 'pending' on purpose.
+  const isPending = awaitsResponse(outfit);
   const responding = acceptOutfit.isPending || rejectOutfit.isPending;
 
   return (
