@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import io
 from pathlib import Path
@@ -257,3 +258,108 @@ def test_store_cleaned_keeps_the_upload_as_backup(tmp_path):
     assert written["original_image_path"] == "u/up.jpg"
     assert written["image_path"].startswith("u/")
     assert Image.open(tmp_path / written["image_path"]).getpixel((5, 5)) == (255, 255, 255)
+
+
+class TestCleanupRetriesAndFailures:
+    @pytest.mark.asyncio
+    async def test_a_retry_does_not_pay_for_the_cleanup_again(
+        self, db_session, test_user, storage, stub_ai, monkeypatch
+    ):
+        item = await _uploaded_item(db_session, test_user, storage)
+        calls = []
+        monkeypatch.setattr(tagging, "clean_up_photo", lambda path: calls.append(path))
+
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tagging.tag_item_image(
+                {"job_try": 2}, str(item.id), str(storage / item.image_path), cleanup=True
+            )
+
+        assert result["status"] == "success"
+        assert calls == []
+
+    @pytest.mark.asyncio
+    async def test_a_failed_swap_removes_the_cleaned_files(
+        self, db_session, test_user, storage, stub_ai, monkeypatch
+    ):
+        item = await _uploaded_item(db_session, test_user, storage)
+        upload = item.image_path
+        before = set(storage.rglob("*.jpg"))
+        monkeypatch.setattr(
+            tagging, "clean_up_photo", lambda path: Image.new("RGB", (80, 80), "white")
+        )
+        real_execute = db_session.execute
+
+        async def failing_swap(statement, *args, **kwargs):
+            if getattr(statement, "is_update", False) and "original_image_path" in str(statement):
+                raise RuntimeError("database went away")
+            return await real_execute(statement, *args, **kwargs)
+
+        monkeypatch.setattr(db_session, "execute", failing_swap)
+        result = await _run(db_session, item, storage, cleanup=True)
+
+        assert result["status"] == "success"
+        assert item.image_path == upload
+        assert set(storage.rglob("*.jpg")) == before
+        assert stub_ai == [storage / upload]
+
+    @pytest.mark.asyncio
+    async def test_a_cancelled_swap_removes_the_cleaned_files_and_stays_cancelled(
+        self, db_session, test_user, storage, monkeypatch
+    ):
+        item = await _uploaded_item(db_session, test_user, storage)
+        old = {
+            "image_path": item.image_path,
+            "medium_path": item.medium_path,
+            "thumbnail_path": item.thumbnail_path,
+            "original_image_path": None,
+        }
+        before = set(storage.rglob("*.jpg"))
+        monkeypatch.setattr(
+            tagging, "clean_up_photo", lambda path: Image.new("RGB", (80, 80), "white")
+        )
+
+        async def cancelled(*args, **kwargs):
+            raise asyncio.CancelledError
+
+        monkeypatch.setattr(db_session, "execute", cancelled)
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            pytest.raises(asyncio.CancelledError),
+        ):
+            await tagging._clean_up_before_tagging(
+                {"job_try": 1}, str(item.id), old, storage / item.image_path
+            )
+
+        assert set(storage.rglob("*.jpg")) == before
+
+
+class TestCallBudgetAfterCleanup:
+    def _service(self, endpoints: int):
+        return type("S", (), {"_endpoints": [None] * endpoints})()
+
+    def test_cleanup_time_does_not_shrink_a_budget_the_job_timeout_does_not_bind(self, monkeypatch):
+        settings = get_settings()
+        monkeypatch.setattr(settings, "ai_timeout", 10)
+        monkeypatch.setattr(settings, "ai_max_retries", 2)
+        # raw = 1 * 2 * 2 * 10 = 40s, far below job_timeout (600s).
+        assert tagging._tagging_call_budget(self._service(1), 100) == 40
+
+    def test_cleanup_time_comes_off_the_job_timeout_clamp(self, monkeypatch):
+        settings = get_settings()
+        monkeypatch.setattr(settings, "ai_timeout", 100)
+        monkeypatch.setattr(settings, "ai_max_retries", 3)
+        timeout = tagging.worker_job_timeout_seconds()
+        clamp = timeout - tagging.CALL_BUDGET_MARGIN_SECONDS
+        assert tagging._tagging_call_budget(self._service(5)) == clamp
+        assert tagging._tagging_call_budget(self._service(5), 120) == clamp - 120
+
+    def test_never_below_the_minimum(self, monkeypatch):
+        timeout = tagging.worker_job_timeout_seconds()
+        assert (
+            tagging._tagging_call_budget(self._service(5), timeout)
+            == tagging.MIN_CALL_BUDGET_SECONDS
+        )

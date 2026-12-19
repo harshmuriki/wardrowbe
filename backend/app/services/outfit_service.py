@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from enum import StrEnum
 from typing import TypeVar
 from uuid import UUID
@@ -22,6 +22,7 @@ from app.models.outfit import (
 )
 from app.models.user import User
 from app.utils.errors import CodedHTTPException
+from app.utils.search import contains_pattern
 
 
 class OutfitSort(StrEnum):
@@ -120,39 +121,9 @@ def _order_clauses(sort: OutfitSort | None) -> list:
     return [last_worn.asc().nulls_first(), *default]
 
 
-def _escape_like(term: str) -> str:
-    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 class OutfitService:
     def __init__(self, db: AsyncSession):
         self.db = db
-
-    async def set_status(self, outfit_id: UUID, user_id: UUID, new_status: OutfitStatus) -> Outfit:
-        result = await self.db.execute(
-            select(Outfit).where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
-        )
-        outfit = result.scalar_one_or_none()
-
-        if not outfit:
-            raise CodedHTTPException(
-                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
-            )
-
-        outfit.status = new_status
-        outfit.responded_at = datetime.utcnow()
-        await self.db.commit()
-
-        refreshed = await self.db.execute(
-            select(Outfit)
-            .where(Outfit.id == outfit_id)
-            .options(
-                selectinload(Outfit.items).selectinload(OutfitItem.item),
-                selectinload(Outfit.feedback),
-                selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-            )
-        )
-        return refreshed.scalar_one()
 
     def _build_filter_clauses(self, filters: OutfitListFilters) -> list:
         clauses = [Outfit.user_id == filters.user_id]
@@ -214,9 +185,7 @@ class OutfitService:
         # the client sends the occasion keys whose label contains the search term.
         search_matches = []
         if filters.search:
-            search_matches.append(
-                Outfit.name.ilike(f"%{_escape_like(filters.search)}%", escape="\\")
-            )
+            search_matches.append(Outfit.name.ilike(contains_pattern(filters.search), escape="\\"))
         if filters.occasions:
             search_matches.append(Outfit.occasion.in_(filters.occasions))
         if search_matches:

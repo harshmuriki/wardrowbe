@@ -61,19 +61,19 @@ def worker_job_timeout_seconds() -> int:
     return max(settings.ai_timeout * settings.ai_max_retries + 60, 600)
 
 
-def _tagging_call_budget(ai_service: AIService) -> float:
+def _tagging_call_budget(ai_service: AIService, elapsed_seconds: float = 0.0) -> float:
     # No fixed formula bounds the real worst case (per-user endpoint count is
     # unknowable at import time), so this is an upper bound clamped to
     # job_timeout, not an exact figure - it deliberately omits inter-retry
     # backoff sleeps. What matters is that it always fires before arq's own
     # job_timeout kill, since that kill does not retry the job at all.
+    # `elapsed_seconds` (the photo cleanup) was spent from the same job_timeout, so it
+    # shrinks only the job_timeout clamp; the calls' own worst case is unchanged.
     settings = get_settings()
     endpoint_count = len(getattr(ai_service, "_endpoints", None) or [None])
     raw = endpoint_count * settings.ai_max_retries * 2 * settings.ai_timeout
-    return max(
-        MIN_CALL_BUDGET_SECONDS,
-        min(raw, worker_job_timeout_seconds() - CALL_BUDGET_MARGIN_SECONDS),
-    )
+    remaining = worker_job_timeout_seconds() - CALL_BUDGET_MARGIN_SECONDS - elapsed_seconds
+    return max(MIN_CALL_BUDGET_SECONDS, min(raw, remaining))
 
 
 async def _clear_ai_started_at(ctx: dict, item_id: str) -> None:
@@ -260,6 +260,7 @@ async def _clean_up_before_tagging(
         logger.warning(f"Photo cleanup failed for item {item_id}; tagging the upload as is: {e}")
         return photo
 
+    new_files = {key: path for key, path in written.items() if key != "original_image_path"}
     db = get_db_session(ctx)
     try:
         # Only while the item still shows the upload this cleaned, and has not been
@@ -274,6 +275,15 @@ async def _clean_up_before_tagging(
             .values(**written)
         )
         await db.commit()
+    except BaseException as e:
+        # Nothing points at the new files unless the commit went through, and the
+        # job (or a cancellation) moves on without them, so they are removed here.
+        # A cancellation or shutdown is re-raised; a database error tags the upload.
+        image_service.delete_images(new_files)
+        if not isinstance(e, Exception):
+            raise
+        logger.warning(f"Photo cleanup swap failed for item {item_id}; tagging the upload: {e}")
+        return photo
     finally:
         await db.close()
 
@@ -338,7 +348,14 @@ async def tag_item_image(
 
             # A cleaned or background-removed item already has an original; skipping it
             # keeps a retry after a failed tagging call from paying for a second redraw.
-            if cleanup and item.original_image_path is None and item.image_path:
+            # A failed cleanup leaves no original, so it is attempted on the first try
+            # only: every arq retry of the tagging would otherwise pay for it again.
+            if (
+                cleanup
+                and int(ctx.get("job_try") or 1) == 1
+                and item.original_image_path is None
+                and item.image_path
+            ):
                 cleanup_from = {
                     "image_path": item.image_path,
                     "medium_path": item.medium_path,
@@ -379,10 +396,7 @@ async def tag_item_image(
 
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
-        # The cleanup spent part of the same job_timeout, so the tagging budget shrinks by it.
-        call_budget = max(
-            MIN_CALL_BUDGET_SECONDS, _tagging_call_budget(ai_service) - cleanup_seconds
-        )
+        call_budget = _tagging_call_budget(ai_service, cleanup_seconds)
         tags = await asyncio.wait_for(
             ai_service.analyze_image(path, locale=locale), timeout=call_budget
         )

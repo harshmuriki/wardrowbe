@@ -287,7 +287,7 @@ class TestAiStartedAtLifecycle:
         db_session.add(item)
         await db_session.commit()
 
-        monkeypatch.setattr(tagging_module, "_tagging_call_budget", lambda ai_service: 0.05)
+        monkeypatch.setattr(tagging_module, "_tagging_call_budget", lambda *_: 0.05)
         started = False
 
         async def _hang(self, path, locale="en"):

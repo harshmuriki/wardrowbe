@@ -1,9 +1,11 @@
 import logging
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.exceptions import RequestValidationError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -606,6 +608,22 @@ async def create_external_suggestion(
     return outfit_to_response(full)
 
 
+def _refuse_unknown_values(field: str, raw: str | None, enum_type: type[StrEnum]) -> None:
+    if raw is None:
+        return
+    _, unknown = parse_enum_csv(raw, enum_type)
+    if unknown:
+        raise RequestValidationError(
+            [
+                {
+                    "loc": ("query", field),
+                    "msg": f"Unknown {field}: {', '.join(unknown)}",
+                    "type": "value_error",
+                }
+            ]
+        )
+
+
 @router.get("", response_model=OutfitListResponse)
 async def list_outfits(
     db: DbSession,
@@ -641,6 +659,11 @@ async def list_outfits(
         None, description="Wear-based order; the default is newest first"
     ),
 ) -> OutfitListResponse:
+    # Unknown values are refused, as the bulk delete's filters refuse them, rather than
+    # silently dropped (which lists everything).
+    _refuse_unknown_values("status", status_filter, OutfitStatus)
+    _refuse_unknown_values("source", source, OutfitSource)
+
     service = OutfitService(db)
 
     target_user_id = current_user.id
@@ -859,8 +882,11 @@ async def skip_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
-    service = OutfitService(db)
-    outfit = await service.set_status(outfit_id, current_user.id, OutfitStatus.skipped)
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
+    outfit.status = OutfitStatus.skipped
+    outfit.responded_at = datetime.utcnow()
+    await db.commit()
+
     await clear_suggestions(current_user.id, outfit.occasion)
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)

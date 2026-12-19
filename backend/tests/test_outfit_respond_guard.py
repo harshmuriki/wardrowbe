@@ -36,7 +36,7 @@ async def _outfit(
     return str(outfit.id)
 
 
-@pytest.mark.parametrize("action", ["accept", "reject"])
+@pytest.mark.parametrize("action", ["accept", "reject", "skip"])
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -63,7 +63,11 @@ async def test_respond_refuses_worn_or_studio_outfit(
 
 @pytest.mark.parametrize(
     ("action", "expected"),
-    [("accept", OutfitStatus.accepted), ("reject", OutfitStatus.rejected)],
+    [
+        ("accept", OutfitStatus.accepted),
+        ("reject", OutfitStatus.rejected),
+        ("skip", OutfitStatus.skipped),
+    ],
 )
 async def test_respond_still_works_for_pending_suggestion(
     client: AsyncClient, db_session: AsyncSession, test_user, auth_headers, action, expected

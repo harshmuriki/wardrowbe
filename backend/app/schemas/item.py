@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
@@ -34,6 +34,11 @@ class ItemTags(BaseModel):
 
 USER_TAG_KEYS = frozenset({"size", "care_instructions", "source_url", "user_edited_keys"})
 
+# purchase_price is Numeric(10, 2).
+MAX_PURCHASE_PRICE = Decimal("99999999.99")
+# clothing_items.upload_key is varchar(64).
+MAX_UPLOAD_KEY_LENGTH = 64
+
 
 class ItemBase(BaseModel):
     type: str = Field(default="unknown", max_length=50)  # Default to unknown, AI will detect
@@ -42,7 +47,7 @@ class ItemBase(BaseModel):
     brand: str | None = Field(None, max_length=100)
     notes: str | None = None
     purchase_date: date | None = None
-    purchase_price: Decimal | None = Field(None, ge=0)
+    purchase_price: Decimal | None = Field(None, ge=0, le=MAX_PURCHASE_PRICE)
     favorite: bool = False
 
 
@@ -59,12 +64,22 @@ class ItemUpdate(BaseModel):
     brand: str | None = Field(None, max_length=100)
     notes: str | None = None
     purchase_date: date | None = None
-    purchase_price: Decimal | None = Field(None, ge=0)
+    purchase_price: Decimal | None = Field(None, ge=0, le=MAX_PURCHASE_PRICE)
     favorite: bool | None = None
     tags: ItemTags | None = None
     colors: ColorList | None = None
     primary_color: ColorName | None = None
-    wash_interval: int | None = None
+    # An int column; the form allows 1-100.
+    wash_interval: int | None = Field(None, ge=1, le=1000)
+
+    @field_validator("type")
+    @classmethod
+    def _type_cannot_be_cleared(cls, value: str | None) -> str:
+        # Runs only when the key is sent. The column is NOT NULL; "unknown" is how a
+        # client hands the type back to the AI.
+        if value is None:
+            raise ValueError('type cannot be null; send "unknown" instead')
+        return value
 
 
 class FailureReason(NamedTuple):

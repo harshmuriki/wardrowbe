@@ -80,7 +80,7 @@ def stub_ai(monkeypatch):
             **overrides,
         )
         monkeypatch.setattr(tagging, "AIService", _StubAI)
-        monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+        monkeypatch.setattr(tagging, "_tagging_call_budget", lambda *_: 30)
 
     return _install
 

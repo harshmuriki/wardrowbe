@@ -272,6 +272,21 @@ class AIEndpointConfig:
         self.api_key = api_key
 
 
+# GPT-5 and later, and the o-series reasoning models (o1, o3, o4-mini...), refuse
+# max_tokens and any non-default temperature.
+_REASONING_MODEL = re.compile(r"(gpt-([5-9]|[1-9]\d+)|o\d)(\b|[-.:_]|$)")
+
+
+def uses_reasoning_parameters(model: str) -> bool:
+    """Whether `model` needs max_completion_tokens and no temperature.
+
+    Matched on the last path segment, case-insensitively, so provider-prefixed names
+    (openai/gpt-5, azure/O3-mini) are recognised too.
+    """
+    name = model.strip().rsplit("/", 1)[-1].lower()
+    return _REASONING_MODEL.match(name) is not None
+
+
 def _same_endpoint(url: str, other: str) -> bool:
     return url.strip().rstrip("/").lower() == other.strip().rstrip("/").lower()
 
@@ -483,7 +498,7 @@ class AIService:
                             "stream": False,
                             (
                                 "max_completion_tokens"
-                                if model.startswith(("gpt-5", "gpt-6"))
+                                if uses_reasoning_parameters(model)
                                 else "max_tokens"
                             ): self.settings.ai_max_tokens,
                         }
@@ -803,12 +818,12 @@ class AIService:
                             "stream": False,
                             **(
                                 {}
-                                if endpoint.text_model.startswith(("gpt-5", "gpt-6"))
+                                if uses_reasoning_parameters(endpoint.text_model)
                                 else {"temperature": 0.4}
                             ),
                             (
                                 "max_completion_tokens"
-                                if endpoint.text_model.startswith(("gpt-5", "gpt-6"))
+                                if uses_reasoning_parameters(endpoint.text_model)
                                 else "max_tokens"
                             ): self.settings.ai_max_tokens,
                         }

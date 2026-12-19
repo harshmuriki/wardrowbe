@@ -4,11 +4,13 @@ from fastapi import Query
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
+# Keeps the OFFSET inside a 64-bit integer; no list is anywhere near this long.
+MAX_PAGE = 1_000_000
 
 
 @dataclass
 class PaginationParams:
-    page: int = Query(1, ge=1)
+    page: int = Query(1, ge=1, le=MAX_PAGE)
     page_size: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
 
     def has_more(self, total: int) -> bool:
