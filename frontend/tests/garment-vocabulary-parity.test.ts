@@ -78,8 +78,12 @@ describe('garment vocabulary', () => {
     expect(FEATURED_OCCASIONS.filter((o) => !accepted.has(o.value))).toEqual([]);
   });
 
+  // Plus "pairing": not an occasion anyone picks, but the one the backend stores on every pairing
+  // (PAIRING_OCCASION in backend/app/models/outfit.py), so it is shown and needs a label.
   it.each(SUPPORTED_LOCALES)('labels exactly the vocabulary occasions in %s', (locale) => {
-    expect(sorted(Object.keys(constantLabels(locale, 'occasions')))).toEqual(sorted(OCCASION_VALUES));
+    expect(sorted(Object.keys(constantLabels(locale, 'occasions')))).toEqual(
+      sorted([...OCCASION_VALUES, 'pairing']),
+    );
   });
 
   it('has exactly one English label per type, material, formality and role', () => {

@@ -166,7 +166,7 @@ function NoFamilyView() {
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                     onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
-                    className="font-mono uppercase"
+                    className="font-mono uppercase placeholder:normal-case"
                   />
                 </div>
                 <div className="flex gap-2">

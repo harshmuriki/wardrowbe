@@ -133,3 +133,14 @@ export function subtypeAfterTypeChange(newType: string, subtype: string): string
   );
   return belongsToAnotherType ? '' : subtype;
 }
+
+export const ALL_SEASON = 'all-season';
+
+// "All season" and the specific seasons exclude each other: picking all-season clears the others,
+// and picking a specific season drops all-season.
+export function withExclusiveSeasons(next: readonly string[], previous: readonly string[]): string[] {
+  const added = next.filter((season) => !previous.includes(season));
+  if (added.includes(ALL_SEASON)) return [ALL_SEASON];
+  if (added.length > 0) return next.filter((season) => season !== ALL_SEASON);
+  return [...next];
+}

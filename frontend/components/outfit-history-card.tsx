@@ -67,9 +67,12 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
         <div className="flex items-center justify-between mb-2">
           <SourceBadge source={outfit.source} />
           <div className="flex items-center gap-1.5">
-            <Badge variant="secondary" className="capitalize text-xs">
-              {occasionLabel(outfit.occasion)}
-            </Badge>
+            {/* A pairing's occasion is "pairing", which the source badge already says */}
+            {!(outfit.source === 'pairing' && outfit.occasion === 'pairing') && (
+              <Badge variant="secondary" className="capitalize text-xs">
+                {occasionLabel(outfit.occasion)}
+              </Badge>
+            )}
             {isWorn && isUnanswered(outfit) ? (
               <OutfitWornIcon />
             ) : (
