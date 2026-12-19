@@ -103,6 +103,10 @@
     "title": "Standort",
     "useMyLocation": "Meinen Standort verwenden"
   },
+  "preferencesReset": "Einstellungen auf Standardwerte zurückgesetzt",
+  "preferencesResetError": "Einstellungen konnten nicht zurückgesetzt werden",
+  "preferencesSaveError": "Einstellungen konnten nicht gespeichert werden",
+  "preferencesSaved": "Einstellungen gespeichert",
   "recommendations": {
     "avoidRepeatDays": "Wiederholungen vermeiden für (Tage)",
     "defaultOccasion": "Standardanlass",

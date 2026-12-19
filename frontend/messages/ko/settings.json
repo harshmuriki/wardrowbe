@@ -103,6 +103,10 @@
     "title": "위치",
     "useMyLocation": "내 위치 사용"
   },
+  "preferencesReset": "설정을 기본값으로 재설정했어요",
+  "preferencesResetError": "설정을 재설정하지 못했어요",
+  "preferencesSaveError": "설정을 저장하지 못했어요",
+  "preferencesSaved": "설정을 저장했어요",
   "recommendations": {
     "avoidRepeatDays": "반복 착용 제한 기간 (일)",
     "defaultOccasion": "기본 상황",

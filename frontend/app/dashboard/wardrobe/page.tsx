@@ -693,7 +693,9 @@ export default function WardrobePage() {
             </div>
           </div>
           <p className="text-sm text-muted-foreground">
-            {t('itemCount', { count: total })}
+            {search || activeFilterCount > 0
+              ? t('itemCountFiltered', { count: total })
+              : t('itemCount', { count: total })}
           </p>
           {(queuedCount > 0 || analyzingCount > 0 || errorCount > 0) && (
             <div className="flex items-center gap-2 mt-2">

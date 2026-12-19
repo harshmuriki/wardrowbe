@@ -57,7 +57,8 @@
       "webhookRequired": "L’URL webhook è obbligatorio per Mattermost"
     },
     "webhookConfigured": "Webhook configurato",
-    "webAppRegistered": "Registrato dall'app installata"
+    "webAppRegistered": "Registrato dall'app installata",
+    "enableChannel": "Attiva le notifiche {channel}"
   },
   "days": {
     "friday": "Venerdì",
@@ -96,7 +97,8 @@
     "timeLabel": "Ora",
     "title": "Programma di consegna",
     "willNotifyDayBefore": "Notifica il giorno prima",
-    "willNotifySameDay": "Notifica lo stesso giorno"
+    "willNotifySameDay": "Notifica lo stesso giorno",
+    "enableSchedule": "Attiva la programmazione di {day}"
   },
   "subtitle": "Configura come e quando ricevi i suggerimenti di outfit",
   "title": "Notifiche",

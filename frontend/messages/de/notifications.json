@@ -57,7 +57,8 @@
       "webhookRequired": "Webhook-URL ist für Mattermost erforderlich"
     },
     "webhookConfigured": "Webhook konfiguriert",
-    "webAppRegistered": "Über die installierte App registriert"
+    "webAppRegistered": "Über die installierte App registriert",
+    "enableChannel": "{channel}-Benachrichtigungen aktivieren"
   },
   "days": {
     "friday": "Freitag",
@@ -96,7 +97,8 @@
     "timeLabel": "Uhrzeit",
     "title": "Zeitplan",
     "willNotifyDayBefore": "Benachrichtigung am Vortag",
-    "willNotifySameDay": "Benachrichtigung am selben Tag"
+    "willNotifySameDay": "Benachrichtigung am selben Tag",
+    "enableSchedule": "Zeitplan für {day} aktivieren"
   },
   "subtitle": "Konfiguriere, wie und wann du Outfit-Empfehlungen erhältst",
   "title": "Benachrichtigungen",

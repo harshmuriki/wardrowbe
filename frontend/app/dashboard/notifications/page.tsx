@@ -115,7 +115,13 @@ function ScheduleCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {!readOnly && <Switch checked={schedule.enabled} onCheckedChange={onToggle} />}
+          {!readOnly && (
+            <Switch
+              checked={schedule.enabled}
+              onCheckedChange={onToggle}
+              aria-label={t('schedule.enableSchedule', { day: day ? t(`days.${day.key}`) : '' })}
+            />
+          )}
           <Button
             variant="ghost"
             size="sm"

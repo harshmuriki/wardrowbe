@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import {
   Shirt,
   Sparkles,
@@ -527,8 +528,8 @@ function OutfitResultsView({
             ))}
           </div>
           <div className="flex gap-3 justify-center pt-2">
-            <Button variant="outline" size="lg" onClick={onTryAnother} className="gap-2">
-              <RefreshCw className="h-4 w-4" />
+            <Button variant="outline" size="lg" onClick={onTryAnother} className="h-auto min-h-11 w-full gap-2 whitespace-normal sm:w-auto">
+              <RefreshCw className="h-4 w-4 shrink-0" />
               {t('options.generateNew')}
             </Button>
           </div>
@@ -548,18 +549,20 @@ function OutfitResultsView({
           />
 
           {/* Action buttons */}
-          <div className="flex gap-3 justify-center">
-            <Button variant="outline" size="lg" onClick={onTryAnother} className="gap-2">
-              <RefreshCw className="h-4 w-4" />
+          <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
+            <Button variant="outline" size="lg" onClick={onTryAnother} className="h-auto min-h-11 w-full gap-2 whitespace-normal sm:w-auto">
+              <RefreshCw className="h-4 w-4 shrink-0" />
               {outfits.length > 1 ? t('options.generateNew') : t('tryAnother')}
             </Button>
-            <Button size="lg" onClick={() => onAccept(currentOutfit)} className="gap-2">
-              <ThumbsUp className="h-4 w-4" />
-              {t('loveIt')}
-            </Button>
-            <Button variant="ghost" size="lg" onClick={() => onReject(currentOutfit)} className="px-3" aria-label={t('dismissOutfit')}>
-              <ThumbsDown className="h-4 w-4" />
-            </Button>
+            <div className="flex gap-3">
+              <Button size="lg" onClick={() => onAccept(currentOutfit)} className="flex-1 gap-2 sm:flex-none">
+                <ThumbsUp className="h-4 w-4" />
+                {t('loveIt')}
+              </Button>
+              <Button variant="outline" size="lg" onClick={() => onReject(currentOutfit)} className="shrink-0 px-3" aria-label={t('dismissOutfit')} title={t('dismissOutfit')}>
+                <ThumbsDown className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -668,8 +671,10 @@ function SuggestContent() {
       await discardAlternatives(outfits, outfitToAccept.id);
       setOutfits([]);
       setSelectedOccasion(null);
+      toast.success(t('acceptedToast'));
     } catch (err) {
       console.error('Accept error:', err);
+      toast.error(describeError(err, t('acceptError')));
     }
   };
 
@@ -896,7 +901,7 @@ function SuggestContent() {
 
       {/* Item Picker Dialog */}
       <Dialog open={isItemPickerOpen} onOpenChange={setIsItemPickerOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col p-6">
+        <DialogContent className="sm:max-w-xl flex flex-col p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />

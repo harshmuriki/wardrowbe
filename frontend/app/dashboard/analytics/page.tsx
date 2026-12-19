@@ -200,7 +200,7 @@ export default function AnalyticsPage() {
         />
         <StatCard
           title={t('stats.acceptanceRate.title')}
-          value={wardrobe.acceptance_rate != null ? t('percent', { value: wardrobe.acceptance_rate }) : '-'}
+          value={wardrobe.acceptance_rate != null ? t('percent', { value: Math.round(wardrobe.acceptance_rate) }) : '-'}
           description={wardrobe.acceptance_rate != null ? t('stats.acceptanceRate.description') : t('stats.totalWears.noData')}
           icon={TrendingUp}
           trend={wardrobe.acceptance_rate != null && wardrobe.acceptance_rate > 50 ? 'up' : undefined}

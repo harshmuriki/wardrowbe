@@ -57,7 +57,8 @@
       "webhookRequired": "MattermostにはWebhook URLが必要です"
     },
     "webhookConfigured": "Webhook設定済み",
-    "webAppRegistered": "インストールしたアプリから登録済み"
+    "webAppRegistered": "インストールしたアプリから登録済み",
+    "enableChannel": "{channel}の通知を有効にする"
   },
   "days": {
     "friday": "金曜日",
@@ -96,7 +97,8 @@
     "timeLabel": "時間",
     "title": "配信スケジュール",
     "willNotifyDayBefore": "前日に通知します",
-    "willNotifySameDay": "当日に通知します"
+    "willNotifySameDay": "当日に通知します",
+    "enableSchedule": "{day}のスケジュールを有効にする"
   },
   "subtitle": "コーデのおすすめを受け取る方法とタイミングを設定",
   "title": "通知",

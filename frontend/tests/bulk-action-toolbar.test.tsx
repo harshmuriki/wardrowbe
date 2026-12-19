@@ -33,3 +33,21 @@ describe('BulkActionToolbar select-all label', () => {
     expect(screen.queryByText('bulkActions.selectAllMatching') !== null).toBe(offersMatching)
   })
 })
+
+describe('BulkActionToolbar select-all control', () => {
+  it('is a labelled checkbox button reporting the page selection state', () => {
+    renderToolbar({ mode: 'some', selectedIds: ids(3), excludedIds: none }, 50, 20)
+
+    const control = screen.getByRole('checkbox', { name: 'selectAll' })
+    expect(control.tagName).toBe('BUTTON')
+    expect(control).toHaveAttribute('aria-checked', 'mixed')
+  })
+
+  it('keeps its label visible on a phone when nothing is selected', () => {
+    renderToolbar({ mode: 'none', selectedIds: none, excludedIds: none }, 50, 20)
+
+    const control = screen.getByRole('checkbox', { name: 'selectAll' })
+    expect(control).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByText('selectAll').className).not.toContain('hidden')
+  })
+})

@@ -506,8 +506,10 @@ export default function SettingsPage() {
     try {
       await updatePreferences.mutateAsync(formData);
       setHasChanges(false);
+      toast.success(t('preferencesSaved'));
     } catch (error) {
       console.error('Failed to save preferences:', error);
+      toast.error(describeError(error, t('preferencesSaveError')));
     }
   };
 
@@ -515,8 +517,10 @@ export default function SettingsPage() {
     if (confirm(t('confirmReset'))) {
       try {
         await resetPreferences.mutateAsync();
+        toast.success(t('preferencesReset'));
       } catch (error) {
         console.error('Failed to reset preferences:', error);
+        toast.error(describeError(error, t('preferencesResetError')));
       }
     }
   };
@@ -538,7 +542,7 @@ export default function SettingsPage() {
             {t('subtitle')}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={handleReset} disabled={resetPreferences.isPending}>
             <RotateCcw className="mr-2 h-4 w-4" />
             {t('reset')}
@@ -554,7 +558,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0">
         {/* Account Section */}
         <Card>
           <CardHeader>
@@ -643,9 +647,10 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
+                className="flex-1 sm:flex-none"
                 onClick={handleGetCurrentLocation}
                 disabled={isGettingLocation}
               >
@@ -657,6 +662,7 @@ export default function SettingsPage() {
                 {t('location.useMyLocation')}
               </Button>
               <Button
+                className="flex-1 sm:flex-none"
                 onClick={handleSaveLocation}
                 disabled={!hasLocationChanges || updateUserProfile.isPending}
               >
@@ -1209,7 +1215,7 @@ export default function SettingsPage() {
                   ))}
                 </div>
               )}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   className="flex-1"

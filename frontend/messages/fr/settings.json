@@ -103,6 +103,10 @@
     "title": "Localisation",
     "useMyLocation": "Utiliser ma localisation"
   },
+  "preferencesReset": "Préférences réinitialisées",
+  "preferencesResetError": "Échec de la réinitialisation des préférences",
+  "preferencesSaveError": "Échec de l'enregistrement des préférences",
+  "preferencesSaved": "Préférences enregistrées",
   "recommendations": {
     "avoidRepeatDays": "Éviter les répétitions d'articles dans (jours)",
     "defaultOccasion": "Occasion par défaut",

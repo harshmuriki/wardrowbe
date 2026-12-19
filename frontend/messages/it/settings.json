@@ -103,6 +103,10 @@
     "title": "Posizione",
     "useMyLocation": "Usa la mia posizione"
   },
+  "preferencesReset": "Preferenze ripristinate ai valori predefiniti",
+  "preferencesResetError": "Impossibile ripristinare le preferenze",
+  "preferencesSaveError": "Impossibile salvare le preferenze",
+  "preferencesSaved": "Preferenze salvate",
   "recommendations": {
     "avoidRepeatDays": "Evita ripetizioni capi entro (giorni)",
     "defaultOccasion": "Occasione predefinita",

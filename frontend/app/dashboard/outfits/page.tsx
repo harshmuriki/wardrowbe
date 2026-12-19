@@ -438,7 +438,7 @@ function OutfitsPageContent() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div
             className="inline-flex rounded-full border-2 border-muted overflow-hidden"
             role="group"
@@ -449,7 +449,7 @@ function OutfitsPageContent() {
               onClick={() => handleViewChange('list')}
               aria-pressed={view === 'list'}
               className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium transition-colors',
+                'inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 text-sm font-medium transition-colors',
                 view === 'list'
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-background text-muted-foreground hover:text-foreground',
@@ -463,7 +463,7 @@ function OutfitsPageContent() {
               onClick={() => handleViewChange('calendar')}
               aria-pressed={view === 'calendar'}
               className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium transition-colors border-l-2 border-muted',
+                'inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 text-sm font-medium transition-colors border-l-2 border-muted',
                 view === 'calendar'
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-background text-muted-foreground hover:text-foreground',
@@ -559,7 +559,7 @@ function OutfitsPageContent() {
                 <SelectItem value="worn_longest_ago">{t('sort.wornLongestAgo')}</SelectItem>
               </SelectContent>
             </Select>
-            <div className="relative min-w-[220px]">
+            <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[220px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder={t('search')}

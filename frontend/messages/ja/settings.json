@@ -103,6 +103,10 @@
     "title": "位置情報",
     "useMyLocation": "現在地を使用"
   },
+  "preferencesReset": "設定をデフォルトに戻しました",
+  "preferencesResetError": "設定をリセットできませんでした",
+  "preferencesSaveError": "設定を保存できませんでした",
+  "preferencesSaved": "設定を保存しました",
   "recommendations": {
     "avoidRepeatDays": "同じアイテムを避ける期間（日）",
     "defaultOccasion": "デフォルトのシーン",
