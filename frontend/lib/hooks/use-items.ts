@@ -1,7 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import {
   api,
@@ -39,7 +47,7 @@ import {
   invalidatePrimaryImageQueries,
 } from '@/lib/hooks/cache-invalidation';
 import { processingPollInterval } from '@/lib/hooks/query-timing';
-import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { BulkBatchResponse, drainCursor, mergeBulkBatches } from '@/lib/bulk-batches';
 import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
 
@@ -47,21 +55,39 @@ import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
 // chunk over that limit fails as a whole with a 400.
 const BULK_UPLOAD_CHUNK_SIZE = 20;
 
+function fetchItemPage(filters: ItemFilter, page: number, pageSize: number) {
+  const params: Record<string, string> = {
+    page: String(page),
+    page_size: String(pageSize),
+  };
+  for (const [key, value] of Object.entries(filters)) {
+    if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) continue;
+    params[key] = Array.isArray(value) ? value.join(',') : String(value);
+  }
+  return api.get<ItemListResponse>('/items', { params });
+}
+
+type CachedItemList = ItemListResponse | InfiniteData<ItemListResponse, number>;
+
+// Every entry under queryKeys.items.all is either one page or the wardrobe's infinite list of
+// pages, so the optimistic updaters rewrite each page of either shape.
+export function updateCachedItemLists(
+  queryClient: QueryClient,
+  update: (page: ItemListResponse | undefined) => ItemListResponse | undefined
+) {
+  queryClient.setQueriesData<CachedItemList>({ queryKey: queryKeys.items.all }, (cached) => {
+    if (!cached) return cached;
+    if ('pages' in cached) {
+      return { ...cached, pages: cached.pages.map((page) => update(page) ?? page) };
+    }
+    return update(cached);
+  });
+}
+
 function itemListQuery(filters: ItemFilter, page: number, pageSize: number) {
   return {
     queryKey: queryKeys.items.list(filters, page, pageSize),
-    queryFn: async () => {
-      const params: Record<string, string> = {
-        page: String(page),
-        page_size: String(pageSize),
-      };
-      for (const [key, value] of Object.entries(filters)) {
-        if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) continue;
-        params[key] = Array.isArray(value) ? value.join(',') : String(value);
-      }
-
-      return api.get<ItemListResponse>('/items', { params });
-    },
+    queryFn: () => fetchItemPage(filters, page, pageSize),
     refetchInterval: (query: { state: { data: ItemListResponse | undefined } }) =>
       processingPollInterval(!!query.state.data?.items?.some((item) => item.status === 'processing')),
     // Tagging runs server-side in the worker, so it keeps going while the tab is
@@ -69,6 +95,41 @@ function itemListQuery(filters: ItemFilter, page: number, pageSize: number) {
     // as "analysis stopped when I switched tabs".
     refetchIntervalInBackground: true,
   };
+}
+
+// The whole matching wardrobe, a page of MAX_PAGE_SIZE at a time. The key sits under
+// queryKeys.items.all, so every item-list invalidation and optimistic update reaches it.
+export function useInfiniteItems(filters: ItemFilter = {}) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useInfiniteQuery({
+    queryKey: queryKeys.items.infinite(filters, MAX_PAGE_SIZE),
+    queryFn: ({ pageParam }) => fetchItemPage(filters, pageParam, MAX_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => (lastPage.has_more ? lastPage.page + 1 : undefined),
+    enabled: status !== 'loading',
+    refetchInterval: (query) =>
+      processingPollInterval(
+        !!query.state.data?.pages.some((page) => page.items.some((item) => item.status === 'processing'))
+      ),
+    refetchIntervalInBackground: true,
+  });
+}
+
+// Flattens the infinite list's pages, dropping an item a shifted page boundary repeats.
+export function flattenItemPages(data: InfiniteData<ItemListResponse, unknown> | undefined): Item[] {
+  if (!data) return [];
+  const seen = new Set<string>();
+  const items: Item[] = [];
+  for (const page of data.pages) {
+    for (const item of page.items) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      items.push(item);
+    }
+  }
+  return items;
 }
 
 export function useItems(filters: ItemFilter = {}, page = 1, pageSize = DEFAULT_PAGE_SIZE) {
@@ -215,7 +276,7 @@ export function useUpdateItem() {
       const previousListData = queryClient.getQueriesData({ queryKey: queryKeys.items.all });
       const previousItemData = queryClient.getQueryData<Item>(queryKeys.item(id));
 
-      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+      updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
         if (!old) return old;
         return {
           ...old,
@@ -243,7 +304,7 @@ export function useUpdateItem() {
       // Use the server's authoritative copy (server-derived fields like updated_at)
       // rather than the optimistic merge, since the response is already in hand.
       queryClient.setQueryData(queryKeys.item(variables.id), updatedItem);
-      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+      updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
         if (!old) return old;
         return {
           ...old,
@@ -275,7 +336,7 @@ export function useRemoveBackground({ toastsOwnErrors = false } = {}) {
         item.id === id
           ? { ...item, status: 'processing', processing_kind: 'background_removal' }
           : item;
-      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) =>
+      updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) =>
         old?.items ? { ...old, items: old.items.map(markQueued) } : old
       );
       queryClient.setQueryData<Item>(queryKeys.item(id), (old) => old && markQueued(old));
@@ -356,7 +417,7 @@ export function useDeleteItem() {
       const previousData = queryClient.getQueriesData({ queryKey: queryKeys.items.all });
 
       // Optimistically remove from all item queries
-      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+      updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
         if (!old) return old;
         return {
           ...old,
@@ -772,7 +833,7 @@ export function useBulkDeleteItems() {
       if (params.select_all) {
         // If select_all, remove all items except excluded ones
         const excludedSet = new Set(params.excluded_ids || []);
-        queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+        updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
           if (!old) return old;
           return {
             ...old,
@@ -783,7 +844,7 @@ export function useBulkDeleteItems() {
       } else if (params.item_ids) {
         // Remove specific items
         const deletedSet = new Set(params.item_ids);
-        queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+        updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
           if (!old) return old;
           return {
             ...old,
@@ -844,7 +905,7 @@ export function useBulkReanalyzeItems() {
       // Optimistically set items to processing status
       if (params.select_all) {
         const excludedSet = new Set(params.excluded_ids || []);
-        queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+        updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
           if (!old) return old;
           return {
             ...old,
@@ -857,7 +918,7 @@ export function useBulkReanalyzeItems() {
         });
       } else if (params.item_ids) {
         const itemIdSet = new Set(params.item_ids);
-        queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+        updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
           if (!old) return old;
           return {
             ...old,
@@ -940,7 +1001,7 @@ export function useBulkRotateItems() {
         ? (id: string) => !new Set(params.excluded_ids || []).has(id)
         : (id: string) => new Set(params.item_ids || []).has(id);
 
-      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+      updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
         if (!old) return old;
         return {
           ...old,
@@ -1003,7 +1064,7 @@ export function useBulkRemoveBackgroundItems() {
       // Optimistically set items to processing status, mirroring useBulkReanalyzeItems
       if (params.select_all) {
         const excludedSet = new Set(params.excluded_ids || []);
-        queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+        updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
           if (!old) return old;
           return {
             ...old,
@@ -1020,7 +1081,7 @@ export function useBulkRemoveBackgroundItems() {
         });
       } else if (params.item_ids) {
         const itemIdSet = new Set(params.item_ids);
-        queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) => {
+        updateCachedItemLists(queryClient, (old: ItemListResponse | undefined) => {
           if (!old) return old;
           return {
             ...old,
