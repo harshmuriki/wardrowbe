@@ -488,6 +488,7 @@ function OutfitsPageContent() {
             <button
               key={c}
               type="button"
+              aria-pressed={chip === c}
               onClick={() => handleChipClick(c)}
               className={cn(
                 'inline-flex items-center rounded-full border-2 px-4 py-1.5 text-sm font-medium transition-all',

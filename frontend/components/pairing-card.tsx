@@ -10,7 +10,7 @@ import { Pairing } from '@/lib/types';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
-import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 
 interface PairingCardProps {
   pairing: Pairing;
@@ -20,6 +20,7 @@ interface PairingCardProps {
 
 export function PairingCard({ pairing, onFeedback, onPreview }: PairingCardProps) {
   const typeLabel = useTypeLabel();
+  const colorLabel = useColorLabel();
   const t = useTranslations('pairings.card');
   const deletePairing = useDeletePairing();
 
@@ -85,17 +86,17 @@ export function PairingCard({ pairing, onFeedback, onPreview }: PairingCardProps
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
-                    {pairing.source_item.type}
+                    {typeLabel(pairing.source_item.type)}
                   </div>
                 )}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">
-                  {pairing.source_item.name || pairing.source_item.type}
+                  {pairing.source_item.name || typeLabel(pairing.source_item.type)}
                 </p>
                 {pairing.source_item.primary_color && (
-                  <p className="text-xs text-muted-foreground capitalize">
-                    {pairing.source_item.primary_color}
+                  <p className="text-xs text-muted-foreground">
+                    {colorLabel(pairing.source_item.primary_color)}
                   </p>
                 )}
               </div>

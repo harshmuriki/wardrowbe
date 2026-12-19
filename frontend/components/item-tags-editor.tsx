@@ -22,7 +22,7 @@ import {
   useSeasonLabel,
   useStyleLabel,
 } from '@/lib/hooks/use-translated-constants';
-import type { TagDraft } from '@/lib/tag-edits';
+import { withExclusiveSeasons, type TagDraft } from '@/lib/tag-edits';
 
 // Radix Select cannot have an empty item value, so "no value" is this placeholder.
 const NONE = '__none__';
@@ -204,7 +204,7 @@ export function ItemTagsEditor({ draft, onChange, primaryColor }: ItemTagsEditor
         values={SEASON_VALUES}
         selected={draft.season}
         labelFor={seasonLabel}
-        onChange={(season) => onChange({ ...draft, season })}
+        onChange={(season) => onChange({ ...draft, season: withExclusiveSeasons(season, draft.season) })}
       />
 
       <TagSelect

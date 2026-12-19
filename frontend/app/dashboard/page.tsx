@@ -355,6 +355,7 @@ function NextScheduledCard() {
 function NotificationStatusCard() {
   const { data: settings, isLoading } = useNotificationSettings();
   const t = useTranslations('dashboard');
+  const tChannels = useTranslations('notifications.channels.types');
 
   if (isLoading) {
     return (
@@ -421,7 +422,7 @@ function NotificationStatusCard() {
               ) : (
                 <XCircle className="h-3 w-3 mr-1" />
               )}
-              {channel.channel}
+              {tChannels.has(channel.channel) ? tChannels(channel.channel) : channel.channel}
             </Badge>
           ))}
         </div>
