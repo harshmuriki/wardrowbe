@@ -98,5 +98,10 @@
     "joined": "Familie beigetreten!",
     "nameUpdateFailed": "Familienname konnte nicht aktualisiert werden",
     "nameUpdated": "Familienname aktualisiert"
+  },
+  "regenerateConfirm": {
+    "title": "Neuen Einladungscode erstellen?",
+    "description": "Der aktuelle Code funktioniert sofort nicht mehr. Wer ihn hat, aber noch nicht beigetreten ist, braucht den neuen.",
+    "confirm": "Neuen Code erstellen"
   }
 }

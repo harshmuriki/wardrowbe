@@ -49,7 +49,11 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-function renderDialog(props: Partial<React.ComponentProps<typeof SplitPhotoDialog>> = {}, strict = false) {
+function renderDialog(
+  props: Partial<React.ComponentProps<typeof SplitPhotoDialog>> = {},
+  strict = false,
+  { startDetection = true } = {}
+) {
   const onClose = vi.fn()
   const onDone = vi.fn()
   // The app's client, so the global error toast is live and a second toast would show.
@@ -60,6 +64,7 @@ function renderDialog(props: Partial<React.ComponentProps<typeof SplitPhotoDialo
     </QueryClientProvider>
   )
   render(strict ? <StrictMode>{dialog}</StrictMode> : dialog)
+  if (startDetection) fireEvent.click(screen.getByRole('button', { name: 'detect' }))
   return { onClose, onDone }
 }
 
@@ -74,6 +79,21 @@ beforeEach(() => {
 })
 
 describe('SplitPhotoDialog', () => {
+  it('does not send the photo to the AI until detection is asked for', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+
+    renderDialog({}, false, { startDetection: false })
+
+    fireEvent.click(screen.getByRole('button', { name: 'addBox' }))
+    expect(screen.getByTestId('split-box-1')).toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'detect' }))
+    expect(await screen.findByTestId('split-box-2')).toBeInTheDocument()
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'detect' })).not.toBeInTheDocument()
+  })
+
   it.each([
     { name: 'plain', strict: false, drawn: 0, total: 2 },
     { name: 'strict mode', strict: true, drawn: 0, total: 2 },

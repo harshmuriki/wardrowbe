@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "無効な画像形式です",
   "INVALID_IMAGE_PATH": "その画像リンクは無効です。",
   "INVALID_INPUT": "リクエストが正しくありません。",
-  "INVALID_INVITE_CODE": "無効な招待コードです",
+  "INVALID_INVITE_CODE": "この招待コードは無効です。確認してもう一度お試しください。",
   "INVALID_PUSH_TOKEN": "この端末を通知用に登録できませんでした。もう一度お試しください。",
   "INVALID_TAG_VALUE": "リストにない値のタグがあります。選び直してから保存してください。",
   "INVALID_TIMEZONE": "そのタイムゾーンは無効です。Europe/London のような名前を使ってください。",

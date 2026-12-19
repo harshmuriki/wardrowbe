@@ -6,11 +6,12 @@ import { Home, Shirt, Sparkles, LayoutGrid, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 export function MobileNav() {
   const pathname = usePathname();
   const t = useTranslations('nav');
+  const locale = useLocale();
   const aiUiEnabled = useAiUiEnabled();
 
   const navigation = [
@@ -22,7 +23,7 @@ export function MobileNav() {
   ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
+    <nav data-toast-avoid="" className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
       <div className="flex h-16 items-stretch">
         {navigation.map((item) => {
           const isActive = item.href === '/dashboard'
@@ -35,14 +36,20 @@ export function MobileNav() {
               title={item.name}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[10.5px] leading-tight tracking-tight min-[400px]:text-[11px] sm:text-xs sm:tracking-normal',
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[10px] leading-tight tracking-tight min-[400px]:text-[11px] sm:text-xs sm:tracking-normal',
                 isActive
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
               <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="line-clamp-2 w-full break-words text-center">{item.name}</span>
+              {/* keep-all stops CJK labels breaking between characters; hyphens (with lang) split long German compounds at a syllable rather than mid-letter. */}
+              <span
+                lang={locale}
+                className="line-clamp-2 w-full text-center [overflow-wrap:normal] [word-break:keep-all] hyphens-auto"
+              >
+                {item.name}
+              </span>
             </Link>
           );
         })}

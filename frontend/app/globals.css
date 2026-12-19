@@ -4,6 +4,9 @@
 
 @layer base {
   :root {
+    /* The wider of the two side insets: a centred dialog keeps this much clear on both sides,
+       so it never sits under a landscape notch. */
+    --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
     --background: 0 0% 100%;
     --foreground: 224 71.4% 4.1%;
     --card: 0 0% 100%;

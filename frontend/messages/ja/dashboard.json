@@ -63,5 +63,6 @@
     "outfits": "コーデ",
     "title": "今週"
   },
-  "welcomeBack": "おかえりなさい、{name}さん"
+  "welcomeBack": "おかえりなさい、{name}さん",
+  "welcome": "ようこそ、{name}さん"
 }

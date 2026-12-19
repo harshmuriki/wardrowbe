@@ -103,6 +103,22 @@ function ItemCard({
     e.stopPropagation();
   };
 
+  // An unnamed item is titled by its type, so the subtitle leaves the type out rather than repeat it.
+  const title = item.name || typeLabel(item.type);
+  const typeText = item.subtype
+    ? `${typeLabel(item.type)} • ${subtypeLabel(item.subtype)}`
+    : typeLabel(item.type);
+  const subtitleType = !item.name
+    ? item.subtype && subtypeLabel(item.subtype) !== title
+      ? subtypeLabel(item.subtype)
+      : ''
+    : typeText;
+  const confidence =
+    item.tags?.logprobs_confidence != null
+      ? t('ai.confident', { percent: Math.round(item.tags.logprobs_confidence * 100) })
+      : '';
+  const subtitle = [subtitleType, confidence].filter(Boolean).join(' · ');
+
   return (
     <Card
       className={`group overflow-hidden cursor-pointer transition-all ${
@@ -134,7 +150,8 @@ function ItemCard({
           <Checkbox
             checked={selected}
             onCheckedChange={(checked) => onSelect(item.id, checked === true)}
-            className="bg-background/80 backdrop-blur-sm"
+            // The pseudo-element widens the 16px box to a 40px tap target.
+            className="relative bg-background/80 backdrop-blur-sm after:absolute after:-inset-3 after:content-['']"
           />
         </div>
         {item.favorite && (
@@ -259,14 +276,8 @@ function ItemCard({
       <CardContent className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-sm truncate">
-              {item.name || typeLabel(item.type)}
-            </p>
-            <p className="text-xs text-muted-foreground capitalize">
-              {typeLabel(item.type)}
-              {item.subtype && ` • ${subtypeLabel(item.subtype)}`}
-              {item.tags?.logprobs_confidence != null && ` · ${t('ai.confident', { percent: Math.round(item.tags.logprobs_confidence * 100) })}`}
-            </p>
+            <p className="font-medium text-sm truncate">{title}</p>
+            {subtitle && <p className="text-xs text-muted-foreground capitalize">{subtitle}</p>}
           </div>
           {item.primary_color && (
             <TooltipProvider>

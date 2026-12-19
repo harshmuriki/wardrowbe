@@ -524,6 +524,21 @@ describe('failure classification', () => {
     expect((await manager.getState()).uploaded).toBe(0)
   })
 
+  it('counts an announced import in full before its photos are staged', async () => {
+    manager.announceBatch(3)
+    await enqueueFiles([makeFile('a.jpg')], false)
+    manager.settleAnnounced()
+
+    const state = await manager.getState()
+    expect(state.remaining).toBe(3)
+    expect(state.total).toBe(3)
+
+    manager.settleAnnounced(2)
+    expect((await manager.getState()).remaining).toBe(1)
+    await manager.cancelAll()
+    expect((await manager.getState()).total).toBe(0)
+  })
+
   it('retryAll resends only the retryable failures', async () => {
     await enqueueFiles([makeFile('big.jpg'), makeFile('flaky.jpg')], false)
     vi.mocked(fetch).mockReset()

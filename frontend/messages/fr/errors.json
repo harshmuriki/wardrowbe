@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "Format d'image invalide",
   "INVALID_IMAGE_PATH": "Ce lien d'image n'est pas valide.",
   "INVALID_INPUT": "La requête n'est pas valide.",
-  "INVALID_INVITE_CODE": "Code d'invitation invalide",
+  "INVALID_INVITE_CODE": "Ce code d'invitation n'est pas valide. Vérifiez-le et réessayez.",
   "INVALID_PUSH_TOKEN": "Nous n'avons pas pu enregistrer cet appareil pour les notifications. Veuillez réessayer.",
   "INVALID_TAG_VALUE": "Une étiquette a une valeur absente de la liste. Choisissez-la à nouveau et enregistrez.",
   "INVALID_TIMEZONE": "Ce fuseau horaire n'est pas valide. Utilise un nom comme Europe/London.",

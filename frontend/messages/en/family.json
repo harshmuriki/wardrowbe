@@ -98,5 +98,10 @@
     "joined": "Joined family!",
     "nameUpdateFailed": "Failed to update family name",
     "nameUpdated": "Family name updated"
+  },
+  "regenerateConfirm": {
+    "title": "Generate a new invite code?",
+    "description": "The current code will stop working right away. Anyone who has it but hasn't joined yet will need the new one.",
+    "confirm": "Generate new code"
   }
 }

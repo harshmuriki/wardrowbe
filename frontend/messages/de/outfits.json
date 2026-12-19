@@ -85,7 +85,10 @@
     "photoAlt": "Foto von {title}",
     "photos": "Fotos",
     "notFound": "Dieses Outfit wurde nicht gefunden. Möglicherweise wurde es gelöscht.",
-    "loadError": "Dieses Outfit konnte nicht geladen werden."
+    "loadError": "Dieses Outfit konnte nicht geladen werden.",
+    "pendingPrompt": "Dieser Vorschlag wartet auf deine Antwort.",
+    "accept": "Annehmen",
+    "dismiss": "Verwerfen"
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",

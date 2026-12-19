@@ -82,7 +82,7 @@ export function UploadQueueIndicator() {
   return (
     // When a bulk-action bar is showing it sits at the same height, so the card
     // moves up by the bar's height to stack above it instead of covering it.
-    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] lg:bottom-4 z-50 w-[calc(100vw-2rem)] max-w-xs [body:has([data-bulk-toolbar])_&]:bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:[body:has([data-bulk-toolbar])_&]:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] lg:[body:has([data-bulk-toolbar])_&]:bottom-[6rem]">
+    <div data-toast-avoid="" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] lg:bottom-4 z-50 w-[calc(100vw-2rem)] max-w-xs [body:has([data-bulk-toolbar])_&]:bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:[body:has([data-bulk-toolbar])_&]:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] lg:[body:has([data-bulk-toolbar])_&]:bottom-[6rem]">
       <div className="rounded-lg border bg-card p-3 shadow-lg space-y-2">
         {state.remaining > 0 && (
           <div className="space-y-1.5">

@@ -31,7 +31,7 @@
     "typeLabel": "Quel type de vêtement est-ce ?",
     "typePlaceholder": "Sélectionnez le type...",
     "uploadError": "Échec du téléchargement de l'article. Veuillez réessayer.",
-    "uploadPrompt": "Cliquez pour importer ou prendre une photo",
+    "uploadPrompt": "Touchez ou cliquez pour importer, ou prenez une photo",
     "uploadSuccess": "Article ajouté à votre garde-robe !"
   },
   "location": {

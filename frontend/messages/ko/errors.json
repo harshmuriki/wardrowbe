@@ -68,7 +68,7 @@
   "INVALID_IMAGE": "유효하지 않은 이미지 형식이에요",
   "INVALID_IMAGE_PATH": "이미지 링크가 올바르지 않아요.",
   "INVALID_INPUT": "요청이 올바르지 않아요.",
-  "INVALID_INVITE_CODE": "유효하지 않은 초대 코드예요",
+  "INVALID_INVITE_CODE": "유효하지 않은 초대 코드예요. 확인 후 다시 시도해 주세요.",
   "INVALID_PUSH_TOKEN": "이 기기를 알림용으로 등록하지 못했어요. 다시 시도해 주세요.",
   "INVALID_TAG_VALUE": "목록에 없는 값의 태그가 있어요. 다시 선택한 뒤 저장해 주세요.",
   "INVALID_TIMEZONE": "올바르지 않은 시간대예요. Europe/London 같은 이름을 사용하세요.",

@@ -63,5 +63,6 @@
     "outfits": "코디",
     "title": "이번 주"
   },
-  "welcomeBack": "{name}님, 돌아오셨군요"
+  "welcomeBack": "{name}님, 돌아오셨군요",
+  "welcome": "환영해요, {name}님"
 }

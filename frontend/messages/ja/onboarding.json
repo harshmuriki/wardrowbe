@@ -31,7 +31,7 @@
     "typeLabel": "これはどんなタイプの服ですか？",
     "typePlaceholder": "タイプを選択...",
     "uploadError": "アイテムのアップロードに失敗しました。もう一度お試しください。",
-    "uploadPrompt": "クリックしてアップロードまたは撮影",
+    "uploadPrompt": "タップまたはクリックしてアップロード、または撮影",
     "uploadSuccess": "ワードローブにアイテムを追加しました！"
   },
   "location": {

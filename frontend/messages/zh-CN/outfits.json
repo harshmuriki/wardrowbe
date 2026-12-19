@@ -85,7 +85,10 @@
     "photoAlt": "{title}的照片",
     "photos": "照片",
     "notFound": "找不到这套穿搭，可能已被删除。",
-    "loadError": "无法加载这套穿搭。"
+    "loadError": "无法加载这套穿搭。",
+    "pendingPrompt": "此推荐正在等待你的回复。",
+    "accept": "接受",
+    "dismiss": "忽略"
   },
   "details": {
     "addedItems": "已从 AI 添加 {count, plural, one {# 件单品} other {# 件单品}}",

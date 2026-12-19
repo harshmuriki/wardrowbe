@@ -98,5 +98,10 @@
     "joined": "Famille rejointe !",
     "nameUpdateFailed": "Échec de la mise à jour du nom de la famille",
     "nameUpdated": "Nom de la famille mis à jour"
+  },
+  "regenerateConfirm": {
+    "title": "Générer un nouveau code d'invitation ?",
+    "description": "Le code actuel cessera immédiatement de fonctionner. Les personnes qui l'ont mais n'ont pas encore rejoint auront besoin du nouveau.",
+    "confirm": "Générer un nouveau code"
   }
 }

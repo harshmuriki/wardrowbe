@@ -99,12 +99,12 @@ function ScheduleCard({
   return (
     <div className="p-4 border rounded-lg space-y-3">
       {/* Top row: Day info and main toggle */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-muted">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="p-2 rounded-lg bg-muted shrink-0">
             <Calendar className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-medium">{day ? t(`days.${day.key}`) : ''}</p>
             <p className="text-sm text-muted-foreground">
               {t('schedule.summary', {
@@ -114,7 +114,7 @@ function ScheduleCard({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {!readOnly && (
             <Switch
               checked={schedule.enabled}
@@ -134,8 +134,8 @@ function ScheduleCard({
       </div>
       {/* Bottom row: Day before toggle */}
       {!readOnly && (
-        <div className="flex items-center justify-between pt-2 border-t">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-2 border-t">
+          <div className="flex min-w-0 items-center gap-2">
             <Switch
               id={`daybefore-${schedule.id}`}
               checked={schedule.notify_day_before}
@@ -426,7 +426,7 @@ export default function NotificationsPage() {
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 <Settings2 className="h-5 w-5" />
                 {t('channels.title')}
@@ -472,7 +472,7 @@ export default function NotificationsPage() {
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <Clock className="h-5 w-5" />
                   {t('schedule.title')}

@@ -98,5 +98,10 @@
     "joined": "가족에 참여했어요!",
     "nameUpdateFailed": "가족 이름 수정 실패",
     "nameUpdated": "가족 이름이 수정되었어요"
+  },
+  "regenerateConfirm": {
+    "title": "새 초대 코드를 만들까요?",
+    "description": "현재 코드는 즉시 사용할 수 없게 돼요. 아직 참여하지 않은 사람은 새 코드가 필요해요.",
+    "confirm": "새 코드 만들기"
   }
 }

@@ -31,7 +31,7 @@
     "typeLabel": "Che tipo di capo è?",
     "typePlaceholder": "Seleziona tipo...",
     "uploadError": "Caricamento capo fallito. Riprova.",
-    "uploadPrompt": "Clicca per caricare o scattare una foto",
+    "uploadPrompt": "Tocca o clicca per caricare, o scatta una foto",
     "uploadSuccess": "Capo aggiunto al tuo guardaroba!"
   },
   "location": {

@@ -41,6 +41,7 @@ import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { StyleProfile } from '@/lib/types';
 import { useClothingColors, useClothingTypes } from '@/lib/hooks/use-translated-constants';
 import { useTranslations } from 'next-intl';
+import { useDescribeError } from '@/lib/errors';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 
@@ -163,6 +164,7 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
   const [familyName, setFamilyName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const t = useTranslations('onboarding');
+  const describeError = useDescribeError();
 
   const createFamily = useCreateFamily();
   const joinFamily = useJoinFamily();
@@ -184,8 +186,8 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
       await joinFamily.mutateAsync(inviteCode.trim().toUpperCase());
       toast.success(t('family.joinSuccess'));
       onNext();
-    } catch (error) {
-      toast.error(t('family.error'));
+    } catch {
+      // Shown once, inline under the code field.
     }
   };
 
@@ -266,7 +268,9 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
                   {t('family.joinFamily')}
                 </Button>
                 {joinFamily.isError && (
-                  <p className="text-sm text-destructive">{t('family.error')}</p>
+                  <p className="text-sm text-destructive" role="alert">
+                    {describeError(joinFamily.error, t('family.error'))}
+                  </p>
                 )}
               </div>
             </CardContent>

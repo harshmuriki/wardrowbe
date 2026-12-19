@@ -96,6 +96,10 @@ const listeners = new Set<Listener>();
 let beforeUnloadRegistered = false;
 let uploadedSinceIdle = 0;
 let batchTotal = 0;
+// Photos of an import that the caller has announced but not yet compressed and
+// written to the queue. Counting them lets the indicator show the whole import
+// ("0 of 3") from the start instead of growing as each photo is staged.
+let awaitingStage = 0;
 // Set when startDrain is called while a drain is running, so records staged
 // after that drain last looked at the queue still get picked up.
 let drainRequested = false;
@@ -109,7 +113,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
 
 async function computeState(): Promise<DrainState> {
   const records = await getPendingUploads();
-  const remaining = records.filter((r) => r.status !== 'failed').length;
+  const remaining = records.filter((r) => r.status !== 'failed').length + awaitingStage;
   const terminalRecords: TerminalRecord[] = records
     .filter((r) => r.terminal)
     .map((r) => {
@@ -157,6 +161,19 @@ async function computeState(): Promise<DrainState> {
 async function emit(): Promise<void> {
   const state = await computeState();
   listeners.forEach((listener) => listener(state));
+}
+
+// Called with the size of an import before its photos are staged one by one.
+export function announceBatch(count: number): void {
+  if (count <= 0) return;
+  awaitingStage += count;
+  void emit();
+}
+
+// Called once per announced photo when it has been written to the queue, or
+// when it will not be (it failed to stage, or went to the direct-upload path).
+export function settleAnnounced(count = 1): void {
+  awaitingStage = Math.max(0, awaitingStage - count);
 }
 
 export function init(client: QueryClient): void {
@@ -453,6 +470,7 @@ export async function cancelAll(): Promise<void> {
   // whose durable write to IndexedDB never actually landed, so it never
   // becomes terminal on its own.
   clearReschedule();
+  awaitingStage = 0;
   const records = await getPendingUploads();
   await Promise.all(records.map((r) => dismissRecord(r.id)));
   await emit();

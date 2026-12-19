@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import FamilyPage from '@/app/dashboard/family/page'
 import FamilyFeedPage from '@/app/dashboard/family/feed/page'
 import { toast } from 'sonner'
-import { useCurrentFamilyMember, useFamily, useInviteMember } from '@/lib/hooks/use-family'
+import {
+  useCurrentFamilyMember,
+  useFamily,
+  useInviteMember,
+  useRegenerateInviteCode,
+} from '@/lib/hooks/use-family'
 import { useFamilyOutfits } from '@/lib/hooks/use-outfits'
 import { useUserProfile } from '@/lib/hooks/use-user'
 import type { Family } from '@/lib/types'
@@ -15,6 +20,7 @@ vi.mock('@/lib/hooks/use-family', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/hooks/use-family')>()),
   useFamily: vi.fn(),
   useInviteMember: vi.fn(),
+  useRegenerateInviteCode: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/hooks/use-outfits', async (importOriginal) => ({
@@ -79,6 +85,10 @@ beforeEach(() => {
     mutateAsync: vi.fn(),
     isPending: false,
   } as unknown as ReturnType<typeof useInviteMember>)
+  vi.mocked(useRegenerateInviteCode).mockReturnValue({
+    mutateAsync: vi.fn().mockResolvedValue({ invite_code: 'NEWCODE' }),
+    isPending: false,
+  } as unknown as ReturnType<typeof useRegenerateInviteCode>)
 })
 
 describe('useCurrentFamilyMember', () => {
@@ -175,5 +185,56 @@ describe('inviting a member', () => {
 
     await waitFor(() => expect(toast[level]).toHaveBeenCalledWith(message))
     expect(mutateAsync).toHaveBeenCalledWith({ email: 'guest@example.com', role: 'member' })
+  })
+})
+
+describe('regenerating the invite code', () => {
+  it('asks first, saying the old code stops working, and only then regenerates', async () => {
+    mockProfile(profileOfAdmin)
+    const mutateAsync = vi.mocked(useRegenerateInviteCode().mutateAsync)
+    renderPage(FamilyPage)
+
+    fireEvent.click(screen.getByRole('button', { name: 'inviteCodeSection.regenerateCode' }))
+    expect(mutateAsync).not.toHaveBeenCalled()
+    expect(await screen.findByText('regenerateConfirm.description')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'cancel' }))
+    expect(mutateAsync).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'inviteCodeSection.regenerateCode' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'regenerateConfirm.confirm' }))
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('toasts.codeRegenerated'))
+  })
+})
+
+describe('joining with a wrong invite code', () => {
+  it('says the code is not valid once, inline, without a toast', async () => {
+    mockProfile(profileOfAdmin)
+    vi.mocked(useFamily).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    } as unknown as ReturnType<typeof useFamily>)
+    const { api, ApiError } = await import('@/lib/api')
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError('Invalid invite code', 404, {
+        detail: 'Invalid invite code',
+        error_code: 'INVALID_INVITE_CODE',
+      })
+    )
+    renderPage(FamilyPage)
+
+    fireEvent.click(screen.getByRole('button', { name: 'joinFamily' }))
+    fireEvent.change(screen.getByPlaceholderText('inviteCodeExample'), {
+      target: { value: 'WRONG1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'join' }))
+
+    // The catalog stub echoes keys, so describeError falls back here; the coded message
+    // itself is covered by describe-error.test.ts.
+    expect(await screen.findByRole('alert')).toHaveTextContent('invalidInviteCode')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

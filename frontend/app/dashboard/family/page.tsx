@@ -90,8 +90,8 @@ function NoFamilyView() {
       toast.success(t('toasts.joined'));
       setInviteCode('');
       setMode(null);
-    } catch (error) {
-      toast.error(describeError(error, t('invalidInviteCode')));
+    } catch {
+      // Shown once, inline under the code field.
     }
   };
 
@@ -182,8 +182,8 @@ function NoFamilyView() {
                   </Button>
                 </div>
                 {joinFamily.isError && (
-                  <p className="text-sm text-destructive">
-                    {t('invalidInviteCode')}
+                  <p className="text-sm text-destructive" role="alert">
+                    {describeError(joinFamily.error, t('invalidInviteCode'))}
                   </p>
                 )}
               </div>
@@ -304,7 +304,7 @@ function FamilyView() {
             {tc('memberCount', { count: family.members.length })}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {isAdmin && (
             <Button
               variant="outline"
@@ -351,7 +351,7 @@ function FamilyView() {
       {editingName && (
         <Card>
           <CardContent className="pt-6">
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -377,32 +377,51 @@ function FamilyView() {
           <CardDescription>{t('inviteCodeSection.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4">
-            <code className="flex-1 rounded-md bg-muted px-4 py-3 font-mono text-lg tracking-wider">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-4 py-3 font-mono text-lg tracking-wider">
               {family.invite_code}
             </code>
             <Button
               variant="outline"
               size="icon"
+              className="shrink-0"
               onClick={copyInviteCode}
               aria-label={t('inviteCodeSection.copyCode')}
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
             {isAdmin && (
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleRegenerateCode}
-                disabled={regenerateCode.isPending}
-                aria-label={t('inviteCodeSection.regenerateCode')}
-              >
-                {regenerateCode.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0"
+                    disabled={regenerateCode.isPending}
+                    aria-label={t('inviteCodeSection.regenerateCode')}
+                  >
+                    {regenerateCode.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" />
+                    )}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t('regenerateConfirm.title')}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {t('regenerateConfirm.description')}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleRegenerateCode}>
+                      {t('regenerateConfirm.confirm')}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
           </div>
         </CardContent>
@@ -416,9 +435,10 @@ function FamilyView() {
             <CardDescription>{t('sendInviteDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 type="email"
+                className="min-w-0 sm:flex-1"
                 placeholder={t('inviteEmailPlaceholder')}
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
@@ -428,7 +448,7 @@ function FamilyView() {
                 value={inviteRole}
                 onValueChange={(v) => setInviteRole(v as 'member' | 'admin')}
               >
-                <SelectTrigger className="w-32">
+                <SelectTrigger className="w-full sm:w-32 sm:shrink-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -436,7 +456,11 @@ function FamilyView() {
                   <SelectItem value="admin">{t('roles.admin')}</SelectItem>
                 </SelectContent>
               </Select>
-              <Button onClick={handleInvite} disabled={!inviteEmail.trim() || inviteMember.isPending}>
+              <Button
+                onClick={handleInvite}
+                disabled={!inviteEmail.trim() || inviteMember.isPending}
+                className="h-auto min-h-10 whitespace-normal sm:shrink-0"
+              >
                 {inviteMember.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 <Mail className="mr-2 h-4 w-4" />
                 {t('sendInvite')}
@@ -457,16 +481,18 @@ function FamilyView() {
             {family.members.map((member) => (
               <div
                 key={member.id}
-                className="flex items-center justify-between p-4 rounded-lg border"
+                className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 rounded-lg border"
               >
-                <div className="flex items-center gap-3">
-                  <Avatar>
+                <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+                  <Avatar className="shrink-0">
                     <AvatarImage src={member.avatar_url} />
                     <AvatarFallback>{getInitials(member.display_name)}</AvatarFallback>
                   </Avatar>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{member.display_name}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 max-w-full truncate font-medium">
+                        {member.display_name}
+                      </span>
                       {member.id === currentMember?.id && (
                         <Badge variant="secondary" className="text-xs">
                           {tc('you')}
@@ -479,11 +505,13 @@ function FamilyView() {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground">{member.email}</p>
+                    <p className="truncate text-sm text-muted-foreground" title={member.email}>
+                      {member.email}
+                    </p>
                   </div>
                 </div>
                 {isAdmin && member.id !== currentMember?.id && (
-                  <div className="flex items-center gap-2">
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
                     <Select
                       value={member.role}
                       onValueChange={(role) =>
@@ -547,14 +575,16 @@ function FamilyView() {
               {family.pending_invites.map((invite) => (
                 <div
                   key={invite.id}
-                  className="flex items-center justify-between p-4 rounded-lg border"
+                  className="flex items-center justify-between gap-3 p-3 sm:p-4 rounded-lg border"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="h-10 w-10 shrink-0 rounded-full bg-muted flex items-center justify-center">
                       <Mail className="h-5 w-5 text-muted-foreground" />
                     </div>
-                    <div>
-                      <span className="font-medium">{invite.email}</span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium" title={invite.email}>
+                        {invite.email}
+                      </p>
                       <div className="flex items-center gap-1 text-sm text-muted-foreground">
                         <Clock className="h-3 w-3" />
                         {t('pendingInvites.expires', { date: formatDate(invite.expires_at, locale) })}
@@ -564,7 +594,7 @@ function FamilyView() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-destructive"
+                    className="shrink-0 text-destructive"
                     onClick={() => cancelInvite.mutate(invite.id)}
                     disabled={cancelInvite.isPending}
                     aria-label={t('pendingInvites.cancelInvite', { email: invite.email })}

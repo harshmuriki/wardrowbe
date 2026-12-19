@@ -63,5 +63,6 @@
     "outfits": "搭配",
     "title": "本周"
   },
-  "welcomeBack": "欢迎回来，{name}"
+  "welcomeBack": "欢迎回来，{name}",
+  "welcome": "欢迎，{name}"
 }
