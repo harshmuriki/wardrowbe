@@ -290,6 +290,7 @@ async def create_item(
                     "tag_item_image",
                     str(item.id),
                     full_image_path,
+                    cleanup=settings.image_cleanup_on_upload,
                     _queue_name=TAGGING_QUEUE,
                 )
                 item.ai_job_id = job.job_id
@@ -463,6 +464,7 @@ async def bulk_create_items(
                             "tag_item_image",
                             str(item.id),
                             full_image_path,
+                            cleanup=settings.image_cleanup_on_upload,
                             _queue_name=TAGGING_QUEUE,
                         )
                         item.ai_job_id = job.job_id

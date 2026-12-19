@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,8 @@ from app.services.ai_service import (
     ClothingTags,
     repeats_identically,
 )
+from app.services.image_cleanup import clean_up_photo
+from app.services.image_service import ImageService
 from app.services.item_service import status_unless_archived
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
@@ -239,8 +242,51 @@ def _ai_may_set(
     return current in _NOTHING
 
 
+async def _clean_up_before_tagging(
+    ctx: dict, item_id: str, old: dict[str, str | None], photo: Path
+) -> Path:
+    """Swap the item's photo for a cleaned-up one and return the photo to tag.
+
+    The upload stays as the item's original. Any failure leaves the item as it
+    was and tags the upload, so a cleanup outage never blocks tagging.
+    """
+    image_service = ImageService(get_settings().storage_path)
+    try:
+        cleaned = await asyncio.to_thread(clean_up_photo, photo)
+        written = await asyncio.to_thread(
+            image_service.store_cleaned, cleaned, str(old["image_path"])
+        )
+    except Exception as e:
+        logger.warning(f"Photo cleanup failed for item {item_id}; tagging the upload as is: {e}")
+        return photo
+
+    db = get_db_session(ctx)
+    try:
+        # Only while the item still shows the upload this cleaned, and has not been
+        # cleaned already (a concurrent retry), mirroring run_image_job's swap guard.
+        swapped = await db.execute(
+            update(ClothingItem)
+            .where(
+                ClothingItem.id == UUID(item_id),
+                ClothingItem.image_path == old["image_path"],
+                ClothingItem.original_image_path.is_(None),
+            )
+            .values(**written)
+        )
+        await db.commit()
+    finally:
+        await db.close()
+
+    if swapped.rowcount:
+        image_service.delete_superseded(old, written)
+        logger.info(f"Cleaned up photo for item {item_id}")
+        return image_service.get_image_path(written["image_path"])
+    image_service.delete_superseded(written, old)
+    return photo
+
+
 async def tag_item_image(
-    ctx: dict, item_id: str, image_path: str, replace: bool = False
+    ctx: dict, item_id: str, image_path: str, replace: bool = False, cleanup: bool = False
 ) -> dict[str, Any]:
     """
     Analyze an item's image and update it with AI-generated tags.
@@ -251,6 +297,8 @@ async def tag_item_image(
         image_path: Path to the image file
         replace: overwrite the AI's earlier tags (except those a person edited) instead
             of only filling the empty ones
+        cleanup: first redraw a never-processed upload as a clean product photo
+            (see app.services.image_cleanup) and tag that
 
     Returns:
         Dict with status and tags
@@ -263,6 +311,7 @@ async def tag_item_image(
         return {"status": "skipped", "reason": "vision disabled", "item_id": item_id}
 
     path = Path(image_path)
+    cleanup_from: dict[str, str | None] | None = None
     try:
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
@@ -286,6 +335,16 @@ async def tag_item_image(
                 logger.error(f"Image not found for item {item_id}: {path}")
                 await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
                 return {"status": "error", "error": "Image not found"}
+
+            # A cleaned or background-removed item already has an original; skipping it
+            # keeps a retry after a failed tagging call from paying for a second redraw.
+            if cleanup and item.original_image_path is None and item.image_path:
+                cleanup_from = {
+                    "image_path": item.image_path,
+                    "medium_path": item.medium_path,
+                    "thumbnail_path": item.thumbnail_path,
+                    "original_image_path": None,
+                }
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -312,10 +371,20 @@ async def tag_item_image(
         finally:
             await db.close()
 
+        cleanup_seconds = 0.0
+        if cleanup_from is not None:
+            cleanup_started = time.monotonic()
+            path = await _clean_up_before_tagging(ctx, item_id, cleanup_from, path)
+            cleanup_seconds = time.monotonic() - cleanup_started
+
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
+        # The cleanup spent part of the same job_timeout, so the tagging budget shrinks by it.
+        call_budget = max(
+            MIN_CALL_BUDGET_SECONDS, _tagging_call_budget(ai_service) - cleanup_seconds
+        )
         tags = await asyncio.wait_for(
-            ai_service.analyze_image(path, locale=locale), timeout=_tagging_call_budget(ai_service)
+            ai_service.analyze_image(path, locale=locale), timeout=call_budget
         )
 
         logger.info(

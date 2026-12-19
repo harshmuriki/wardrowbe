@@ -174,6 +174,18 @@ class Settings(BaseSettings):
     bg_removal_url: str | None = Field(default=None)  # URL for http provider (e.g. withoutbg)
     bg_removal_api_key: str | None = Field(default=None)  # API key for http provider
 
+    # Photo cleanup: before tagging a new upload, an OpenAI-compatible image edit
+    # model redraws it as a clean product photo on white. Opt-in because it is a
+    # paid generative call per item and the result is a redraw, not the photo
+    # (the upload is kept as the item's original and can be restored). Uses the
+    # AI_BASE_URL / AI_API_KEY endpoint unless IMAGE_CLEANUP_BASE_URL/API_KEY are set.
+    image_cleanup_on_upload: bool = Field(default=False)
+    image_cleanup_model: str = Field(default="gpt-image-2.6-sunburst")
+    image_cleanup_quality: str = Field(default="high")  # low | medium | high
+    image_cleanup_base_url: str | None = Field(default=None)
+    image_cleanup_api_key: str | None = Field(default=None)
+    image_cleanup_timeout: int = Field(default=180, ge=10)
+
     @property
     def effective_ai_vision_enabled(self) -> bool:
         """Whether internal vision (auto-tagging) is active.
