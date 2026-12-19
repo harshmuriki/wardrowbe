@@ -97,7 +97,8 @@
     "inviteSent": "Einladung gesendet!",
     "joined": "Familie beigetreten!",
     "nameUpdateFailed": "Familienname konnte nicht aktualisiert werden",
-    "nameUpdated": "Familienname aktualisiert"
+    "nameUpdated": "Familienname aktualisiert",
+    "copyFailed": "Der Code konnte nicht kopiert werden. Markiere ihn und kopiere ihn manuell."
   },
   "regenerateConfirm": {
     "title": "Neuen Einladungscode erstellen?",

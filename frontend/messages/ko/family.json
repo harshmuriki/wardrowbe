@@ -97,7 +97,8 @@
     "inviteSent": "초대가 전송되었어요!",
     "joined": "가족에 참여했어요!",
     "nameUpdateFailed": "가족 이름 수정 실패",
-    "nameUpdated": "가족 이름이 수정되었어요"
+    "nameUpdated": "가족 이름이 수정되었어요",
+    "copyFailed": "코드를 복사하지 못했습니다. 코드를 선택해 직접 복사하세요."
   },
   "regenerateConfirm": {
     "title": "새 초대 코드를 만들까요?",

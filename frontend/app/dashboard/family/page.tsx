@@ -244,10 +244,14 @@ function FamilyView() {
 
   const isAdmin = currentMember?.role === 'admin';
 
-  const copyInviteCode = () => {
-    navigator.clipboard.writeText(family.invite_code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyInviteCode = async () => {
+    try {
+      await navigator.clipboard.writeText(family.invite_code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error(t('toasts.copyFailed'));
+    }
   };
 
   const handleRegenerateCode = async () => {
