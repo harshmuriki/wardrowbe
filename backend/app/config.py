@@ -186,6 +186,18 @@ class Settings(BaseSettings):
     image_cleanup_api_key: str | None = Field(default=None)
     image_cleanup_timeout: int = Field(default=180, ge=10)
 
+    # Web Push to the installed web app (iOS 16.4+ home-screen apps, desktop and
+    # Android browsers). Both keys are needed; generate them with
+    # `python scripts/generate_vapid_keys.py`. The subject is the contact push
+    # services see (mailto: or https:), APP_URL when unset.
+    vapid_public_key: str | None = Field(default=None)
+    vapid_private_key: str | None = Field(default=None)
+    vapid_subject: str | None = Field(default=None)
+
+    @property
+    def web_push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key)
+
     @property
     def effective_ai_vision_enabled(self) -> bool:
         """Whether internal vision (auto-tagging) is active.

@@ -48,14 +48,16 @@
       "email": "E-mail",
       "expo_push": "Notifications push de l’application mobile",
       "mattermost": "Mattermost",
-      "ntfy": "Notifications push ntfy"
+      "ntfy": "Notifications push ntfy",
+      "web_push": "Cette application (Web Push)"
     },
     "validation": {
       "emailRequired": "L'adresse e-mail est requise",
       "topicRequired": "Le sujet est requis pour ntfy",
       "webhookRequired": "L'URL du webhook est requise pour Mattermost"
     },
-    "webhookConfigured": "Webhook configuré"
+    "webhookConfigured": "Webhook configuré",
+    "webAppRegistered": "Enregistré depuis l'application installée"
   },
   "days": {
     "friday": "Vendredi",
@@ -98,5 +100,20 @@
   },
   "subtitle": "Configurez comment et quand vous recevez des recommandations de tenues",
   "title": "Notifications",
-  "updateFailed": "Échec de la mise à jour"
+  "updateFailed": "Échec de la mise à jour",
+  "device": {
+    "title": "Notifications sur cet appareil",
+    "description": "Recevez vos suggestions de tenue sous forme de notifications de cette application. Touchez-en une pour ouvrir la tenue.",
+    "turnOn": "Activer les notifications",
+    "turnOff": "Désactiver",
+    "onHere": "Activées",
+    "otherDevice": "Les notifications sont activées sur un autre appareil. Les activer ici les transfère sur cet appareil.",
+    "needsHomeScreen": "Sur iPhone et iPad, ajoutez Wardrowbe à l'écran d'accueil (Partager, puis Sur l'écran d'accueil) et ouvrez-le depuis là pour activer les notifications.",
+    "unsupported": "Ce navigateur ne prend pas en charge les notifications.",
+    "blocked": "Les notifications sont bloquées pour cette application. Autorisez-les dans les réglages de l'appareil, puis réessayez.",
+    "enabled": "Les notifications sont activées sur cet appareil",
+    "disabled": "Les notifications sont désactivées sur cet appareil",
+    "enableFailed": "Impossible d'activer les notifications",
+    "disableFailed": "Impossible de désactiver les notifications"
+  }
 }

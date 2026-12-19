@@ -147,5 +147,8 @@
     "title": "加载此页面失败"
   },
   "WASH_DATE_IN_FUTURE": "洗涤日期不能晚于今天。",
-  "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。"
+  "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。",
+  "WEB_PUSH_ENDPOINT_INVALID": "此浏览器发送的通知订阅无效，请重新开启通知。",
+  "WEB_PUSH_KEYS_INVALID": "此浏览器的通知订阅不完整，请重新开启通知。",
+  "WEB_PUSH_NOT_CONFIGURED": "服务器尚未设置向此应用发送通知，请联系管理员添加 VAPID 密钥。"
 }

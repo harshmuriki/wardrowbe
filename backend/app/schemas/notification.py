@@ -18,6 +18,7 @@ class NotificationChannel(StrEnum):
     mattermost = "mattermost"
     email = "email"
     expo_push = "expo_push"
+    web_push = "web_push"
 
 
 class NtfyConfig(BaseModel):
@@ -84,6 +85,32 @@ class ExpoPushConfig(BaseModel):
     def validate_token(cls, v: str) -> str:
         if not v.startswith("ExponentPushToken[") and not v.startswith("ExpoPushToken["):
             raise CodedValueError("Invalid Expo push token format", code="EXPO_PUSH_TOKEN_INVALID")
+        return v
+
+
+class WebPushConfig(BaseModel):
+    """A browser PushSubscription, flattened so the stored config stays string-valued."""
+
+    endpoint: str
+    p256dh: str
+    auth: str
+
+    @field_validator("endpoint")
+    @classmethod
+    def validate_endpoint(cls, v: str) -> str:
+        if not v.startswith("https://"):
+            raise CodedValueError(
+                "Push subscription endpoint must be an https URL", code="WEB_PUSH_ENDPOINT_INVALID"
+            )
+        return v
+
+    @field_validator("p256dh", "auth")
+    @classmethod
+    def validate_key(cls, v: str) -> str:
+        if not v or not re.fullmatch(r"[A-Za-z0-9_\-=]+", v):
+            raise CodedValueError(
+                "Push subscription keys are missing", code="WEB_PUSH_KEYS_INVALID"
+            )
         return v
 
 

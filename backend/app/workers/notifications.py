@@ -253,6 +253,9 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
         await db.close()
 
 
+SCHEDULE_LATE_GRACE_MINUTES = 30
+
+
 async def check_scheduled_notifications(ctx: dict):
     logger.info("Checking scheduled notifications...")
 
@@ -286,7 +289,11 @@ async def check_scheduled_notifications(ctx: dict):
             schedule_minutes = (
                 schedule.notification_time.hour * 60 + schedule.notification_time.minute
             )
-            if abs(schedule_minutes - local_minutes) > 1:
+            # This check shares the tagging worker's queue, so a long batch can run it many
+            # minutes late. A late check still sends within the grace window; the
+            # last_triggered_at guard below keeps it to one send.
+            minutes_past = local_minutes - schedule_minutes
+            if not -1 <= minutes_past <= SCHEDULE_LATE_GRACE_MINUTES:
                 continue
 
             threshold = now_utc - timedelta(hours=1)

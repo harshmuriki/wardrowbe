@@ -24,6 +24,7 @@ from app.schemas.notification import (
     ScheduleResponse,
     ScheduleUpdate,
     TestNotificationResponse,
+    WebPushConfig,
 )
 from app.services.notification_providers import ChannelConfigFailure, channel_config_failure
 from app.services.notification_service import NotificationService
@@ -233,6 +234,84 @@ async def register_push_token(
     await db.commit()
     await db.refresh(setting)
     return setting
+
+
+# ============= Web Push (installed web app) =============
+
+
+class WebPushKeyResponse(BaseModel):
+    # None when the server has no VAPID keys, so the app hides the device toggle.
+    public_key: str | None
+
+
+class WebPushSubscriptionKeys(BaseModel):
+    p256dh: str = ""
+    auth: str = ""
+
+
+class WebPushSubscriptionRequest(BaseModel):
+    endpoint: str
+    keys: WebPushSubscriptionKeys
+
+
+@router.get("/web-push/key", response_model=WebPushKeyResponse)
+async def get_web_push_key(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> WebPushKeyResponse:
+    settings = get_settings()
+    return WebPushKeyResponse(
+        public_key=settings.vapid_public_key if settings.web_push_enabled else None
+    )
+
+
+@router.post("/web-push/subscription", response_model=NotificationSettingsResponse)
+async def register_web_push_subscription(
+    data: WebPushSubscriptionRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: DbSession,
+):
+    if not get_settings().web_push_enabled:
+        raise CodedHTTPException(
+            503, "WEB_PUSH_NOT_CONFIGURED", "Web Push is not configured on this server"
+        )
+    try:
+        config = WebPushConfig(endpoint=data.endpoint, p256dh=data.keys.p256dh, auth=data.keys.auth)
+    except ValidationError as e:
+        failure = channel_config_failure(
+            NotificationChannel.web_push,
+            {"endpoint": data.endpoint, "p256dh": data.keys.p256dh, "auth": data.keys.auth},
+        )
+        if failure is not None:
+            raise _config_http_error(failure) from None
+        raise CodedHTTPException(400, "INVALID_CHANNEL_CONFIG", str(e)) from None
+
+    # One subscription per user: enabling on a device replaces the previous one, like the
+    # mobile app's push token.
+    existing = await db.execute(
+        select(NotificationSettings).where(
+            and_(
+                NotificationSettings.user_id == current_user.id,
+                NotificationSettings.channel == NotificationChannel.web_push,
+            )
+        )
+    )
+    setting = existing.scalar_one_or_none()
+    if setting:
+        setting.config = config.model_dump()
+        setting.enabled = True
+    else:
+        setting = NotificationSettings(
+            user_id=current_user.id,
+            channel=NotificationChannel.web_push,
+            enabled=True,
+            priority=0,
+            config=config.model_dump(),
+        )
+        db.add(setting)
+
+    await db.commit()
+    await db.refresh(setting)
+    return _setting_response(setting)
 
 
 # ============= Schedules =============

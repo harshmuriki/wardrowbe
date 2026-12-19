@@ -1,5 +1,7 @@
+import asyncio
 import base64
 import html
+import json
 import logging
 import re
 from collections.abc import Callable
@@ -24,6 +26,7 @@ from app.schemas.notification import (
     MattermostConfig,
     NotificationChannel,
     NtfyConfig,
+    WebPushConfig,
 )
 from app.schemas.text import flatten_control_characters
 from app.utils.errors import Coded, ErrorParams
@@ -605,6 +608,89 @@ class ExpoPushProvider:
             return failed_test_result(str(e))
 
 
+# Web Push Provider
+# Push services cap the encrypted payload at 4 KB, so the body is kept well under it.
+WEB_PUSH_BODY_LIMIT = 600
+# How long a push service keeps trying to deliver to an offline device: a morning outfit is stale
+# after a few hours.
+WEB_PUSH_TTL_SECONDS = 4 * 60 * 60
+WEB_PUSH_NOT_CONFIGURED = "Web Push is not configured on this server (VAPID keys missing)"
+WEB_PUSH_SUBSCRIPTION_GONE = (
+    "This device's notification subscription has expired; turn notifications on again on it"
+)
+
+
+def web_push_target(message: NotificationMessage) -> str:
+    """The page a tap on the notification opens: the outfit itself when there is one."""
+    settings = get_settings()
+    outfit_id = (message.data or {}).get("outfit_id")
+    if outfit_id:
+        return settings.app_link(f"/dashboard/outfits/{outfit_id}")
+    return message.url or settings.app_link("/dashboard")
+
+
+class WebPushProvider:
+    def __init__(self, config: WebPushConfig):
+        self.config = config
+
+    def _send_sync(self, payload: dict) -> dict:
+        from pywebpush import WebPushException, webpush
+
+        settings = get_settings()
+        if not settings.web_push_enabled:
+            return {"success": False, "error": WEB_PUSH_NOT_CONFIGURED, "retryable": False}
+        try:
+            response = webpush(
+                subscription_info={
+                    "endpoint": self.config.endpoint,
+                    "keys": {"p256dh": self.config.p256dh, "auth": self.config.auth},
+                },
+                data=json.dumps(payload),
+                vapid_private_key=settings.vapid_private_key,
+                vapid_claims={"sub": settings.vapid_subject or settings.app_url},
+                ttl=WEB_PUSH_TTL_SECONDS,
+                timeout=30,
+            )
+        except WebPushException as e:
+            status = e.response.status_code if e.response is not None else None
+            if status in (404, 410):
+                return {"success": False, "error": WEB_PUSH_SUBSCRIPTION_GONE, "retryable": False}
+            logger.warning("Web push rejected with status %s", status)
+            return {"success": False, "error": f"Push service rejected the message ({status})"}
+        return {"success": True, "status": getattr(response, "status_code", None)}
+
+    async def send(self, payload: dict) -> dict:
+        try:
+            return await asyncio.to_thread(self._send_sync, payload)
+        except Exception as e:
+            logger.exception("Web push send failed")
+            return {"success": False, "error": str(e)}
+
+    async def deliver(self, message: NotificationMessage) -> dict:
+        body = message.short_body or message.body
+        if len(body) > WEB_PUSH_BODY_LIMIT:
+            body = body[: WEB_PUSH_BODY_LIMIT - 1].rstrip() + "\u2026"
+        return await self.send(
+            {
+                "title": message.title,
+                "body": body,
+                "url": web_push_target(message),
+                "tag": "wardrowbe-outfit",
+            }
+        )
+
+    async def test_connection(self) -> ConnectionTestResult:
+        result = await self.send(
+            {
+                "title": "Wardrowbe Test",
+                "body": "Notifications on this device are working!",
+                "url": get_settings().app_link("/dashboard/notifications"),
+                "tag": "wardrowbe-test",
+            }
+        )
+        return _test_outcome(result, "Test notification sent to this device")
+
+
 class NotificationProvider(Protocol):
     async def deliver(self, message: NotificationMessage) -> dict: ...
 
@@ -622,6 +708,7 @@ CHANNELS: dict[NotificationChannel, ChannelSpec] = {
     NotificationChannel.mattermost: ChannelSpec(MattermostConfig, MattermostProvider),
     NotificationChannel.email: ChannelSpec(EmailConfig, EmailProvider),
     NotificationChannel.expo_push: ChannelSpec(ExpoPushConfig, ExpoPushProvider),
+    NotificationChannel.web_push: ChannelSpec(WebPushConfig, WebPushProvider),
 }
 
 

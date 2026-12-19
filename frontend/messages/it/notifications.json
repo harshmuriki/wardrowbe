@@ -48,14 +48,16 @@
       "email": "Email",
       "expo_push": "Notifiche push dell’app mobile",
       "mattermost": "Mattermost",
-      "ntfy": "Notifiche push ntfy"
+      "ntfy": "Notifiche push ntfy",
+      "web_push": "Questa app (Web Push)"
     },
     "validation": {
       "emailRequired": "L’indirizzo email è obbligatorio",
       "topicRequired": "L’argomento è obbligatorio per ntfy",
       "webhookRequired": "L’URL webhook è obbligatorio per Mattermost"
     },
-    "webhookConfigured": "Webhook configurato"
+    "webhookConfigured": "Webhook configurato",
+    "webAppRegistered": "Registrato dall'app installata"
   },
   "days": {
     "friday": "Venerdì",
@@ -98,5 +100,20 @@
   },
   "subtitle": "Configura come e quando ricevi i suggerimenti di outfit",
   "title": "Notifiche",
-  "updateFailed": "Aggiornamento fallito"
+  "updateFailed": "Aggiornamento fallito",
+  "device": {
+    "title": "Notifiche su questo dispositivo",
+    "description": "Ricevi i suggerimenti di outfit come notifiche di questa app. Toccane una per aprire l'outfit.",
+    "turnOn": "Attiva le notifiche",
+    "turnOff": "Disattiva",
+    "onHere": "Attive",
+    "otherDevice": "Le notifiche sono attive su un altro dispositivo. Attivandole qui passano a questo dispositivo.",
+    "needsHomeScreen": "Su iPhone e iPad, aggiungi Wardrowbe alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì per attivare le notifiche.",
+    "unsupported": "Questo browser non supporta le notifiche.",
+    "blocked": "Le notifiche sono bloccate per questa app. Consentile nelle impostazioni del dispositivo e riprova.",
+    "enabled": "Notifiche attive su questo dispositivo",
+    "disabled": "Notifiche disattivate su questo dispositivo",
+    "enableFailed": "Impossibile attivare le notifiche",
+    "disableFailed": "Impossibile disattivare le notifiche"
+  }
 }

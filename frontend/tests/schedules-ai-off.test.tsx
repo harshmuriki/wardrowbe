@@ -31,6 +31,8 @@ vi.mock('@/lib/hooks/use-notifications', () => {
     useCreateSchedule: mutation,
     useUpdateSchedule: mutation,
     useDeleteSchedule: mutation,
+    useWebPushKey: () => ({ data: { public_key: null } }),
+    useRegisterWebPush: mutation,
   }
 })
 vi.mock('@/lib/hooks/use-user', () => ({

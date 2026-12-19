@@ -48,14 +48,16 @@
       "email": "電子郵件",
       "expo_push": "行動應用程式推播",
       "mattermost": "Mattermost",
-      "ntfy": "ntfy 推播通知"
+      "ntfy": "ntfy 推播通知",
+      "web_push": "此應用程式（Web 推播）"
     },
     "validation": {
       "emailRequired": "電子郵件地址為必填",
       "topicRequired": "ntfy 需要主題",
       "webhookRequired": "Mattermost 需要 Webhook URL"
     },
-    "webhookConfigured": "已設定 Webhook"
+    "webhookConfigured": "已設定 Webhook",
+    "webAppRegistered": "已從安裝的應用程式註冊"
   },
   "days": {
     "friday": "星期五",
@@ -98,5 +100,20 @@
   },
   "subtitle": "設定接收穿搭推薦的方式和時間",
   "title": "通知",
-  "updateFailed": "更新失敗"
+  "updateFailed": "更新失敗",
+  "device": {
+    "title": "此裝置上的通知",
+    "description": "透過此應用程式的通知接收穿搭建議。點一下通知即可開啟該穿搭。",
+    "turnOn": "開啟通知",
+    "turnOff": "關閉",
+    "onHere": "已開啟",
+    "otherDevice": "通知已在另一台裝置上開啟。在此開啟會將通知移到此裝置。",
+    "needsHomeScreen": "在 iPhone 和 iPad 上，請將 Wardrowbe 加入主畫面（分享 → 加入主畫面），再從主畫面開啟以開啟通知。",
+    "unsupported": "此瀏覽器不支援通知。",
+    "blocked": "此應用程式的通知已被封鎖。請在裝置設定中允許後再試一次。",
+    "enabled": "已開啟此裝置的通知",
+    "disabled": "已關閉此裝置的通知",
+    "enableFailed": "無法開啟通知",
+    "disableFailed": "無法關閉通知"
+  }
 }
