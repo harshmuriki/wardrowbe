@@ -24,7 +24,7 @@ Return ONLY a JSON array:
   {{
     "items": [{source_number}, ...other_item_numbers],
     "headline": "Short outfit title (3-5 words)",
-    "highlights": ["Why item X complements source", "Color/style note", "Occasion fit"],
+    "highlights": ["Why the chosen piece complements the source item", "Color/style note", "Occasion fit"],
     "styling_tip": "Brief practical advice"
   }}
 ]
@@ -33,4 +33,6 @@ RULES:
 - Each outfit must be distinctly different in style or occasion
 - Consider color coordination and occasion formality
 - Explain the pairing logic in highlights
+- The bracketed numbers are only for the "items" array. The headline, highlights and styling_tip are shown to the user, who never sees the numbers: NEVER write "Item 3", "[3]", "#3" or any other item number there. Refer to each item by its description instead (e.g. "the navy chinos", "the white sneakers")
+- Mention only the colors listed for each item above; never guess, invent or change an item's color
 - Output ONLY the JSON array, no other text
