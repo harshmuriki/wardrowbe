@@ -14,9 +14,9 @@ import {
 } from '@/lib/upload-queue';
 import {
   bulkUploadLimitFromBody,
-  mergeBulkUploadResponses,
   type BulkUploadErrorCode,
   type BulkUploadResponse,
+  type BulkUploadResult,
 } from '@/lib/hooks/use-items';
 import { invalidateItemListCaches } from '@/lib/hooks/cache-invalidation';
 import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
@@ -78,8 +78,12 @@ export interface DrainState {
   draining: boolean;
   remaining: number;
   // Photos the server has accepted since the queue was last empty, so the
-  // indicator can show live progress as "uploaded of uploaded + remaining".
+  // indicator can show live progress as "uploaded of total".
   uploaded: number;
+  // Every photo in the current import, including those that failed for good:
+  // the most uploaded + remaining has been since the queue was last empty, so
+  // the count doesn't shrink when a photo fails.
+  total: number;
   terminalRecords: TerminalRecord[];
   storagePersisted: boolean | null;
 }
@@ -91,6 +95,10 @@ let isDraining = false;
 const listeners = new Set<Listener>();
 let beforeUnloadRegistered = false;
 let uploadedSinceIdle = 0;
+let batchTotal = 0;
+// Set when startDrain is called while a drain is running, so records staged
+// after that drain last looked at the queue still get picked up.
+let drainRequested = false;
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
   // preventDefault() alone doesn't surface the confirmation dialog in every
@@ -129,9 +137,21 @@ async function computeState(): Promise<DrainState> {
 
   // The count describes one import: once nothing is left to send, the next
   // import starts again from zero.
-  if (remaining === 0) uploadedSinceIdle = 0;
+  if (remaining === 0) {
+    uploadedSinceIdle = 0;
+    batchTotal = 0;
+  } else {
+    batchTotal = Math.max(batchTotal, uploadedSinceIdle + remaining);
+  }
 
-  return { draining: isDraining, remaining, uploaded: uploadedSinceIdle, terminalRecords, storagePersisted };
+  return {
+    draining: isDraining,
+    remaining,
+    uploaded: uploadedSinceIdle,
+    total: batchTotal,
+    terminalRecords,
+    storagePersisted,
+  };
 }
 
 async function emit(): Promise<void> {
@@ -183,51 +203,57 @@ async function uploadChunk(chunk: QueuedUpload[]): Promise<BulkUploadResponse> {
   return response.json();
 }
 
-async function uploadChunkWithinServerLimit(chunk: QueuedUpload[]): Promise<BulkUploadResponse> {
+// What happened to each file of a chunk: results[i] belongs to chunk[i]. A file
+// without a result was not settled by the server (its request failed with
+// `error`, or an earlier part of a split did and the rest were not sent), so
+// only those are retried; files the server already settled keep their result.
+interface ChunkOutcome {
+  results: (BulkUploadResult | undefined)[];
+  error: unknown;
+}
+
+function tooLargeResult(record: QueuedUpload, error: Error): BulkUploadResult {
+  return { filename: record.filename, success: false, error: error.message, error_code: 'too_large' };
+}
+
+async function uploadParts(parts: QueuedUpload[][]): Promise<ChunkOutcome> {
+  const results: (BulkUploadResult | undefined)[] = [];
+  for (const part of parts) {
+    const outcome = await uploadChunkWithinServerLimit(part);
+    for (let i = 0; i < part.length; i++) results.push(outcome.results[i]);
+    // A failed part usually means the next would fail the same way (network
+    // down), so the rest wait for the retry rather than being sent now.
+    if (outcome.error !== null) return { results, error: outcome.error };
+  }
+  return { results, error: null };
+}
+
+async function uploadChunkWithinServerLimit(chunk: QueuedUpload[]): Promise<ChunkOutcome> {
   try {
-    return await uploadChunk(chunk);
+    const response = await uploadChunk(chunk);
+    return { results: response.results, error: null };
   } catch (error) {
     if (error instanceof BulkLimitExceededError && error.limit > 0 && error.limit < chunk.length) {
       effectiveChunkSize = Math.min(effectiveChunkSize, error.limit);
-      const responses: BulkUploadResponse[] = [];
+      const parts: QueuedUpload[][] = [];
       for (let i = 0; i < chunk.length; i += error.limit) {
-        responses.push(await uploadChunkWithinServerLimit(chunk.slice(i, i + error.limit)));
+        parts.push(chunk.slice(i, i + error.limit));
       }
-      return mergeBulkUploadResponses(responses);
+      return uploadParts(parts);
     }
     // A proxy in front of the API (nginx's client_max_body_size, Cloudflare's
     // 100MB cap) rejects the whole request when the batch is too big. Halve it
     // until each request fits; resending the same batch could never succeed.
-    if (error instanceof PayloadTooLargeError && chunk.length > 1) {
+    if (error instanceof PayloadTooLargeError) {
+      if (chunk.length === 1) {
+        // That file alone is over the proxy's limit, so it fails on its own
+        // as too_large rather than dragging the rest of its batch into retries.
+        return { results: [tooLargeResult(chunk[0], error)], error: null };
+      }
       const mid = Math.ceil(chunk.length / 2);
-      return mergeBulkUploadResponses([
-        await uploadChunkWithinServerLimitOrTooLarge(chunk.slice(0, mid)),
-        await uploadChunkWithinServerLimitOrTooLarge(chunk.slice(mid)),
-      ]);
+      return uploadParts([chunk.slice(0, mid), chunk.slice(mid)]);
     }
-    throw error;
-  }
-}
-
-// Inside a split, a single file that is still too large fails on its own as
-// too_large, so it doesn't drag the rest of its batch into retries.
-async function uploadChunkWithinServerLimitOrTooLarge(
-  chunk: QueuedUpload[]
-): Promise<BulkUploadResponse> {
-  try {
-    return await uploadChunkWithinServerLimit(chunk);
-  } catch (error) {
-    if (error instanceof PayloadTooLargeError && chunk.length === 1) {
-      return {
-        total: 1,
-        successful: 0,
-        failed: 1,
-        results: [
-          { filename: chunk[0].filename, success: false, error: error.message, error_code: 'too_large' },
-        ],
-      };
-    }
-    throw error;
+    return { results: [], error };
   }
 }
 
@@ -311,22 +337,23 @@ async function drainOnce(): Promise<boolean> {
   }
   await emit();
 
-  try {
-    const response = await uploadChunkWithinServerLimit(sendable);
-    await Promise.all(
-      response.results.map(async (result, idx) => {
-        const record = chunk[idx];
-        if (!record) return;
-        if (result.success || result.duplicate) {
-          await markDone(record.id);
-          uploadedSinceIdle += 1;
-        } else {
-          await markTerminal(record.id, result.error ?? 'Upload failed', result.error_code ?? null);
-        }
-      })
-    );
-  } catch (error) {
-    await failChunk(chunk, error);
+  const outcome = await uploadChunkWithinServerLimit(sendable);
+  const unsettled: QueuedUpload[] = [];
+  await Promise.all(
+    chunk.map(async (record, idx) => {
+      const result = outcome.results[idx];
+      if (!result) {
+        unsettled.push(record);
+      } else if (result.success || result.duplicate) {
+        await markDone(record.id);
+        uploadedSinceIdle += 1;
+      } else {
+        await markTerminal(record.id, result.error ?? 'Upload failed', result.error_code ?? null);
+      }
+    })
+  );
+  if (unsettled.length > 0) {
+    await failChunk(unsettled, outcome.error ?? new Error('Upload failed'));
   }
 
   if (queryClient) invalidateItemListCaches(queryClient);
@@ -367,7 +394,10 @@ async function nextBackoffDelayMs(): Promise<number | null> {
 }
 
 export async function startDrain(): Promise<void> {
-  if (isDraining) return;
+  if (isDraining) {
+    drainRequested = true;
+    return;
+  }
   clearReschedule();
   isDraining = true;
   await emit();
@@ -375,8 +405,9 @@ export async function startDrain(): Promise<void> {
     await purgeAbandoned();
     // eslint-disable-next-line no-constant-condition
     while (true) {
+      drainRequested = false;
       const madeProgress = await drainOnce();
-      if (!madeProgress) break;
+      if (!madeProgress && !drainRequested) break;
     }
   } finally {
     isDraining = false;

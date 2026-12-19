@@ -27,7 +27,7 @@ import {
 import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
 import { chunkArray } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
-import { compressImage, compressImages } from '@/lib/image-compress';
+import { compressImage } from '@/lib/image-compress';
 import { startDrain } from '@/lib/upload-manager';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import {
@@ -1245,10 +1245,16 @@ export function useBulkCreateItems() {
       files: File[];
       skipAi?: boolean;
     }): Promise<BulkStageResult> => {
-      const compressed = await compressImages(files);
-      const { staged, unprotected: unprotectedFiles } = await enqueueFiles(compressed, skipAi);
-      if (staged.length > 0) {
-        void startDrain();
+      // Each photo is compressed and written to the queue before the next one is
+      // touched, so uploads start with the first photo and every photo already
+      // staged survives the tab closing while the rest are still compressing.
+      const staged: string[] = [];
+      const unprotectedFiles: File[] = [];
+      for (const file of files) {
+        const result = await enqueueFiles([await compressImage(file)], skipAi);
+        staged.push(...result.staged);
+        unprotectedFiles.push(...result.unprotected);
+        if (result.staged.length > 0) void startDrain();
       }
 
       let unprotected: BulkUploadResponse | null = null;

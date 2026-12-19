@@ -44,13 +44,15 @@ function failure(overrides: Partial<TerminalRecord>): TerminalRecord {
   }
 }
 
-function renderWith(terminalRecords: TerminalRecord[]) {
+function renderWith(terminalRecords: TerminalRecord[], progress: Partial<DrainState> = {}) {
   const state: DrainState = {
     draining: false,
     remaining: 0,
     uploaded: 0,
+    total: 0,
     terminalRecords,
     storagePersisted: true,
+    ...progress,
   }
   manager.getState.mockResolvedValue(state)
   render(
@@ -128,5 +130,18 @@ describe('UploadQueueIndicator failures', () => {
 
     fireEvent.click(screen.getByText('retryAll'))
     await waitFor(() => expect(manager.retryAll).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('UploadQueueIndicator progress', () => {
+  it('counts against the whole import, not just what is left, after photos fail', async () => {
+    renderWith([failure({ filename: 'a.jpg' }), failure({ filename: 'b.jpg' })], {
+      uploaded: 3,
+      remaining: 5,
+      total: 10,
+    })
+
+    expect(await screen.findByText('progress {"uploaded":3,"total":10}')).toBeInTheDocument()
+    expect(screen.getByText('failedCount {"count":2}')).toBeInTheDocument()
   })
 })

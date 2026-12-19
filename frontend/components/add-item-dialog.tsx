@@ -83,6 +83,10 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const [skipAi, setSkipAi] = useState(false);
   const [activeTab, setActiveTab] = useState('single');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  // Covers photo compression too, which runs before the create request is pending,
+  // so a second tap during a slow compression can't start a second create.
+  const [singleSubmitting, setSingleSubmitting] = useState(false);
+  const singleSubmittingRef = useRef(false);
 
   // Track blob URLs for cleanup on unmount
   const blobUrlsRef = useRef<Set<string>>(new Set());
@@ -141,22 +145,27 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const handleSingleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('image', await compressImage(file));
-    // Type is optional - AI will detect if not provided
-    if (type) formData.append('type', type);
-    if (name) formData.append('name', name);
-    if (brand) formData.append('brand', brand);
-    if (primaryColor) formData.append('primary_color', primaryColor);
-    if (notes) formData.append('notes', notes);
+    if (!file || singleSubmittingRef.current) return;
+    singleSubmittingRef.current = true;
+    setSingleSubmitting(true);
 
     try {
+      const formData = new FormData();
+      formData.append('image', await compressImage(file));
+      // Type is optional - AI will detect if not provided
+      if (type) formData.append('type', type);
+      if (name) formData.append('name', name);
+      if (brand) formData.append('brand', brand);
+      if (primaryColor) formData.append('primary_color', primaryColor);
+      if (notes) formData.append('notes', notes);
+
       await createItem.mutateAsync(formData);
       handleClose();
     } catch (error) {
       console.error('Failed to create item:', error);
+    } finally {
+      singleSubmittingRef.current = false;
+      setSingleSubmitting(false);
     }
   };
 
@@ -217,7 +226,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
 
   const handleCloseRequest = () => {
     // Show confirmation if there are unsaved files and not currently uploading
-    if (hasUnsavedFiles && !createItem.isPending && !bulkCreateItems.isPending) {
+    if (hasUnsavedFiles && !singleSubmitting && !createItem.isPending && !bulkCreateItems.isPending) {
       setShowCloseConfirm(true);
     } else {
       handleClose();
@@ -412,9 +421,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={!file || createItem.isPending}
+                  disabled={!file || singleSubmitting || createItem.isPending}
                 >
-                  {createItem.isPending ? (
+                  {singleSubmitting || createItem.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {t('uploading')}
