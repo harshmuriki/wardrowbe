@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
@@ -30,7 +30,7 @@ import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
-import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useInfiniteItems, flattenItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
@@ -38,10 +38,8 @@ import { Item } from '@/lib/types';
 import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { toast } from 'sonner';
 import { formatWornAgo, getWornAgoColorClass } from '@/lib/utils';
-import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { useTranslations } from 'next-intl';
 
-const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 const SORT_OPTIONS = [
   { value: 'created_at', order: 'desc' as const },
@@ -377,14 +375,6 @@ export default function WardrobePage() {
     searchParams.get('favorite') === 'true' ? true : undefined
   );
   const [showFilters, setShowFilters] = useState(false);
-  const [page, setPage] = useState(() => {
-    const raw = Number(searchParams.get('page'));
-    return Number.isInteger(raw) && raw > 0 ? raw : 1;
-  });
-  const [pageSize, setPageSize] = useState(() => {
-    const raw = Number(searchParams.get('pageSize'));
-    return PAGE_SIZE_OPTIONS.includes(raw) ? raw : DEFAULT_PAGE_SIZE;
-  });
   const [dismissedErrors, setDismissedErrors] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set();
     try {
@@ -414,7 +404,7 @@ export default function WardrobePage() {
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keep filters/page/sort in the URL so a refresh or shared link preserves them
+  // Keep filters/sort in the URL so a refresh or shared link preserves them
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
 
@@ -423,14 +413,15 @@ export default function WardrobePage() {
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
     if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
-    if (page !== 1) params.set('page', String(page)); else params.delete('page');
-    if (pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(pageSize)); else params.delete('pageSize');
+    // The grid loads every item now; links from before that may still carry page params.
+    params.delete('page');
+    params.delete('pageSize');
 
     const next = params.toString();
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -449,8 +440,15 @@ export default function WardrobePage() {
     typeFilter !== 'all',
   ].filter(Boolean).length;
 
-  // Fetch items with automatic polling (faster when items are processing)
-  const { data, isLoading, error } = useItems(filters, page, pageSize);
+  // Every matching item, loaded a page at a time as the grid scrolls (polls faster while items process)
+  const {
+    data,
+    isLoading,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteItems(filters);
   const { data: taggingProgress } = useTaggingProgress();
   const { data: itemTypes } = useItemTypes();
   const reanalyze = useReanalyzeItem();
@@ -463,9 +461,26 @@ export default function WardrobePage() {
   const removeBackground = useRemoveBackground();
   const aiUiEnabled = useAiUiEnabled();
 
-  usePhotoJobRefresh(data?.items);
-  const items = data?.items || [];
-  const total = data?.total || 0;
+  const items = useMemo(() => flattenItemPages(data), [data]);
+  usePhotoJobRefresh(data ? items : undefined);
+  const total = data?.pages[0]?.total ?? 0;
+
+  // Loads the next page as the end of the grid comes within a screen of view.
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: '0px 0px 600px 0px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
 
   // Get selected item: try from list first, then fetch individually (for deep-link from outfit pages)
   const listItem = detailItemId ? items.find((i) => i.id === detailItemId) || null : null;
@@ -489,7 +504,7 @@ export default function WardrobePage() {
   const errorCount = Math.max(0, (taggingProgress?.failed ?? 0) - dismissedOnPage);
   const queueSummary = deriveQueueSummary(taggingProgress);
 
-  // Clear selection when filters change (but not page - allow cross-page selection)
+  // Clear selection when filters change
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
   }, [search, typeFilter, needsWash, favoriteFilter, sortIndex]);
@@ -675,10 +690,6 @@ export default function WardrobePage() {
     }
   };
 
-  const handlePageChange = (newPage: number) => {
-    setPage(newPage);
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -778,7 +789,6 @@ export default function WardrobePage() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
               }}
               className="pl-9"
             />
@@ -788,7 +798,6 @@ export default function WardrobePage() {
               value={String(sortIndex)}
               onValueChange={(v) => {
                 setSortIndex(Number(v));
-                setPage(1);
               }}
             >
               <SelectTrigger className="w-full sm:w-[180px]">
@@ -828,7 +837,6 @@ export default function WardrobePage() {
               value={typeFilter}
               onValueChange={(value) => {
                 setTypeFilter(value);
-                setPage(1);
               }}
             >
               <SelectTrigger className="w-[150px] h-8 text-xs">
@@ -844,32 +852,12 @@ export default function WardrobePage() {
               </SelectContent>
             </Select>
 
-            <Select
-              value={String(pageSize)}
-              onValueChange={(value) => {
-                setPageSize(Number(value));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-[130px] h-8 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <SelectItem key={size} value={String(size)}>
-                    {t('pageSize', { count: size })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
             <Button
               variant={needsWash === true ? 'default' : 'outline'}
               size="sm"
               className="h-8 text-xs gap-1.5"
               onClick={() => {
                 setNeedsWash(needsWash === true ? undefined : true);
-                setPage(1);
               }}
             >
               <Droplets className="h-3.5 w-3.5" />
@@ -882,7 +870,6 @@ export default function WardrobePage() {
               className="h-8 text-xs gap-1.5"
               onClick={() => {
                 setFavoriteFilter(favoriteFilter === true ? undefined : true);
-                setPage(1);
               }}
             >
               <Heart className="h-3.5 w-3.5" />
@@ -898,7 +885,6 @@ export default function WardrobePage() {
                   setTypeFilter('all');
                   setNeedsWash(undefined);
                   setFavoriteFilter(undefined);
-                  setPage(1);
                 }}
               >
                 <X className="h-3 w-3" />
@@ -942,7 +928,6 @@ export default function WardrobePage() {
                 setTypeFilter('all');
                 setNeedsWash(undefined);
                 setFavoriteFilter(undefined);
-                setPage(1);
               }}
             >
               {t('errors.clearFilters')}
@@ -952,29 +937,42 @@ export default function WardrobePage() {
           <EmptyWardrobe onAddClick={() => setAddDialogOpen(true)} />
         )
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-20">
-          {items.map((item) => {
-            // Determine if item is selected based on selection mode
-            const isSelected = selection.mode === 'all'
-              ? !selection.excludedIds.has(item.id)
-              : selection.selectedIds.has(item.id);
-            return (
-              <ItemCard
-                key={item.id}
-                item={item}
-                selected={isSelected}
-                onSelect={handleSelect}
-                onRetry={aiUiEnabled ? handleRetry : undefined}
-                onRetryBackgroundRemoval={handleRetryBackgroundRemoval}
-                onCancelAnalysis={handleCancelAnalysis}
-                onClick={() => setDetailItemId(item.id)}
-                onDismissError={handleDismissError}
-                errorDismissed={dismissedErrors.has(`${item.id}:${item.updated_at}`)}
-                userTimezone={userTimezone}
-                neverSuggested={neverSuggestedIds.has(item.id)}
-              />
-            );
-          })}
+        <div className="pb-20">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {items.map((item) => {
+              // Determine if item is selected based on selection mode
+              const isSelected = selection.mode === 'all'
+                ? !selection.excludedIds.has(item.id)
+                : selection.selectedIds.has(item.id);
+              return (
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  selected={isSelected}
+                  onSelect={handleSelect}
+                  onRetry={aiUiEnabled ? handleRetry : undefined}
+                  onRetryBackgroundRemoval={handleRetryBackgroundRemoval}
+                  onCancelAnalysis={handleCancelAnalysis}
+                  onClick={() => setDetailItemId(item.id)}
+                  onDismissError={handleDismissError}
+                  errorDismissed={dismissedErrors.has(`${item.id}:${item.updated_at}`)}
+                  userTimezone={userTimezone}
+                  neverSuggested={neverSuggestedIds.has(item.id)}
+                />
+              );
+            })}
+          </div>
+          {hasNextPage && (
+            <div ref={loadMoreRef} className="flex justify-center py-6">
+              {isFetchingNextPage ? (
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label={tc('loading')} />
+              ) : (
+                <Button variant="outline" onClick={() => void fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -995,7 +993,6 @@ export default function WardrobePage() {
         isRotating={bulkRotate.isPending}
         isRemovingBackground={bulkRemoveBackground.isPending}
         variant="items"
-        pagination={{ page, pageSize, onPageChange: handlePageChange }}
       />
 
       <ExportDialog

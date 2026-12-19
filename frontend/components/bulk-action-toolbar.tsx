@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download } from 'lucide-react';
+import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, RotateCcw, RotateCw, Eraser, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -41,13 +41,6 @@ interface BulkActionToolbarProps {
   isRotating?: boolean;
   isRemovingBackground?: boolean;
   variant?: BulkDeleteVariant;
-  pagination?: BulkToolbarPagination;
-}
-
-export interface BulkToolbarPagination {
-  page: number;
-  pageSize: number;
-  onPageChange: (page: number) => void;
 }
 
 export function BulkActionToolbar({
@@ -67,7 +60,6 @@ export function BulkActionToolbar({
   isRotating = false,
   isRemovingBackground = false,
   variant = 'items',
-  pagination,
 }: BulkActionToolbarProps) {
   const t = useTranslations('common');
   const tWardrobe = useTranslations('wardrobe');
@@ -91,8 +83,6 @@ export function BulkActionToolbar({
   const isEverythingSelected = hasSelection && selectedCount === totalItems;
   const canSelectAllMatching =
     selection.mode === 'some' && selection.selectedIds.size === pageItems && pageItems > 0 && pageItems < totalItems;
-
-  const totalPages = pagination ? Math.ceil(totalItems / pagination.pageSize) : 0;
 
   return (
     <div
@@ -310,58 +300,6 @@ export function BulkActionToolbar({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </>
-      )}
-
-      {/* Pagination */}
-      {pagination && totalPages > 1 && (
-        <>
-          <div className="h-4 w-px bg-border shrink-0" />
-          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 hidden sm:flex"
-              disabled={pagination.page === 1}
-              onClick={() => pagination.onPageChange(1)}
-              aria-label={t('firstPage')}
-            >
-              <ChevronsLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              disabled={pagination.page === 1}
-              onClick={() => pagination.onPageChange(pagination.page - 1)}
-              aria-label={t('previousPage')}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="px-1 sm:px-2 text-sm text-muted-foreground whitespace-nowrap">
-              {pagination.page}/{totalPages}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              disabled={pagination.page >= totalPages}
-              onClick={() => pagination.onPageChange(pagination.page + 1)}
-              aria-label={t('nextPage')}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 hidden sm:flex"
-              disabled={pagination.page >= totalPages}
-              onClick={() => pagination.onPageChange(totalPages)}
-              aria-label={t('lastPage')}
-            >
-              <ChevronsRight className="h-4 w-4" />
-            </Button>
-          </div>
         </>
       )}
     </div>
