@@ -48,14 +48,16 @@
       "email": "Email",
       "expo_push": "Mobile App Push",
       "mattermost": "Mattermost",
-      "ntfy": "ntfy Push Notifications"
+      "ntfy": "ntfy Push Notifications",
+      "web_push": "This app (Web Push)"
     },
     "validation": {
       "emailRequired": "Email address is required",
       "topicRequired": "Topic is required for ntfy",
       "webhookRequired": "Webhook URL is required for Mattermost"
     },
-    "webhookConfigured": "Webhook configured"
+    "webhookConfigured": "Webhook configured",
+    "webAppRegistered": "Registered from the installed app"
   },
   "days": {
     "friday": "Friday",
@@ -98,5 +100,20 @@
   },
   "subtitle": "Configure how and when you receive outfit recommendations",
   "title": "Notifications",
-  "updateFailed": "Failed to update"
+  "updateFailed": "Failed to update",
+  "device": {
+    "title": "Notifications on this device",
+    "description": "Get your outfit suggestions as notifications from this app. Tapping one opens the outfit.",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off",
+    "onHere": "On",
+    "otherDevice": "Notifications are on for another device. Turning them on here moves them to this device.",
+    "needsHomeScreen": "On iPhone and iPad, add Wardrowbe to your Home Screen (Share, then Add to Home Screen) and open it from there to turn on notifications.",
+    "unsupported": "This browser doesn't support notifications.",
+    "blocked": "Notifications are blocked for this app. Allow them in your device's settings, then try again.",
+    "enabled": "Notifications are on for this device",
+    "disabled": "Notifications are off for this device",
+    "enableFailed": "Couldn't turn on notifications",
+    "disableFailed": "Couldn't turn off notifications"
+  }
 }

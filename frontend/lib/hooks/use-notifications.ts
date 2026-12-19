@@ -6,10 +6,11 @@ import { api } from '@/lib/api';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
 
-export type NotificationChannel = 'ntfy' | 'mattermost' | 'email' | 'expo_push';
+export type NotificationChannel = 'ntfy' | 'mattermost' | 'email' | 'expo_push' | 'web_push';
 
-// expo_push is registered by the mobile app through /notifications/push-token, never from the form.
-export type ManualNotificationChannel = Exclude<NotificationChannel, 'expo_push'>;
+// expo_push is registered by the mobile app through /notifications/push-token and web_push by a
+// device's own toggle, never from the form.
+export type ManualNotificationChannel = Exclude<NotificationChannel, 'expo_push' | 'web_push'>;
 
 export interface NotificationSettings {
   id: string;
@@ -223,5 +224,35 @@ export function useNotificationHistory(limit = 20) {
     queryKey: queryKeys.notificationHistory(limit),
     queryFn: () => api.get<NotificationHistory[]>(`/notifications/history?limit=${limit}`),
     enabled: status !== 'loading',
+  });
+}
+
+export function useWebPushKey() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.webPushKey,
+    queryFn: () => api.get<{ public_key: string | null }>('/notifications/web-push/key'),
+    enabled: status !== 'loading',
+    staleTime: Infinity,
+  });
+}
+
+export function useRegisterWebPush() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (subscription: PushSubscriptionJSON) => {
+      applySessionToken(session);
+      return api.post<NotificationSettings>('/notifications/web-push/subscription', {
+        endpoint: subscription.endpoint,
+        keys: subscription.keys ?? {},
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.notificationSettings });
+    },
   });
 }

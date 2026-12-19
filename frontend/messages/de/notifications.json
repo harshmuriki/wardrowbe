@@ -48,14 +48,16 @@
       "email": "E-Mail",
       "expo_push": "Push-Benachrichtigungen der Mobil-App",
       "mattermost": "Mattermost",
-      "ntfy": "ntfy Push-Benachrichtigungen"
+      "ntfy": "ntfy Push-Benachrichtigungen",
+      "web_push": "Diese App (Web Push)"
     },
     "validation": {
       "emailRequired": "E-Mail-Adresse ist erforderlich",
       "topicRequired": "Thema ist für ntfy erforderlich",
       "webhookRequired": "Webhook-URL ist für Mattermost erforderlich"
     },
-    "webhookConfigured": "Webhook konfiguriert"
+    "webhookConfigured": "Webhook konfiguriert",
+    "webAppRegistered": "Über die installierte App registriert"
   },
   "days": {
     "friday": "Freitag",
@@ -98,5 +100,20 @@
   },
   "subtitle": "Konfiguriere, wie und wann du Outfit-Empfehlungen erhältst",
   "title": "Benachrichtigungen",
-  "updateFailed": "Aktualisierung fehlgeschlagen"
+  "updateFailed": "Aktualisierung fehlgeschlagen",
+  "device": {
+    "title": "Benachrichtigungen auf diesem Gerät",
+    "description": "Erhalte deine Outfit-Vorschläge als Benachrichtigungen dieser App. Ein Tippen öffnet das Outfit.",
+    "turnOn": "Benachrichtigungen aktivieren",
+    "turnOff": "Deaktivieren",
+    "onHere": "Aktiv",
+    "otherDevice": "Benachrichtigungen sind für ein anderes Gerät aktiv. Wenn du sie hier aktivierst, wechseln sie auf dieses Gerät.",
+    "needsHomeScreen": "Füge Wardrowbe auf iPhone und iPad zum Home-Bildschirm hinzu (Teilen, dann Zum Home-Bildschirm) und öffne es von dort, um Benachrichtigungen zu aktivieren.",
+    "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
+    "blocked": "Benachrichtigungen sind für diese App blockiert. Erlaube sie in den Geräteeinstellungen und versuche es erneut.",
+    "enabled": "Benachrichtigungen sind auf diesem Gerät aktiv",
+    "disabled": "Benachrichtigungen sind auf diesem Gerät deaktiviert",
+    "enableFailed": "Benachrichtigungen konnten nicht aktiviert werden",
+    "disableFailed": "Benachrichtigungen konnten nicht deaktiviert werden"
+  }
 }

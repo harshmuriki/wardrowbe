@@ -15,6 +15,7 @@ const CHANNEL_ICONS: Record<NotificationChannel, ReactNode> = {
   mattermost: <MessageSquare className="h-5 w-5" />,
   email: <Mail className="h-5 w-5" />,
   expo_push: <Smartphone className="h-5 w-5" />,
+  web_push: <Smartphone className="h-5 w-5" />,
 };
 
 export function ChannelCard({
@@ -41,6 +42,7 @@ export function ChannelCard({
     mattermost: t('channels.webhookConfigured'),
     email: setting.config.address,
     expo_push: t('channels.mobileAppRegistered'),
+    web_push: t('channels.webAppRegistered'),
   };
   return (
     <Card>

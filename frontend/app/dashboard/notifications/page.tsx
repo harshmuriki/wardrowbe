@@ -62,6 +62,7 @@ import { useOccasionLabel, useOccasions } from '@/lib/hooks/use-translated-const
 import { useTranslations } from 'next-intl';
 import { useDescribeError } from '@/lib/errors';
 import { AddChannelDialog, ChannelFormData } from '@/components/notifications/add-channel-dialog';
+import { DevicePushCard } from '@/components/notifications/device-push-card';
 
 const DAY_KEYS = [
   { value: 0, key: 'monday' as const },
@@ -412,6 +413,8 @@ export default function NotificationsPage() {
           {t('subtitle')}
         </p>
       </div>
+
+      <DevicePushCard settings={settings ?? []} />
 
       {/* Notification Channels */}
       <Card>

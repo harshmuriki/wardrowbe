@@ -48,14 +48,16 @@
       "email": "メール",
       "expo_push": "モバイルアプリのプッシュ通知",
       "mattermost": "Mattermost",
-      "ntfy": "ntfyプッシュ通知"
+      "ntfy": "ntfyプッシュ通知",
+      "web_push": "このアプリ (Web プッシュ)"
     },
     "validation": {
       "emailRequired": "メールアドレスは必須です",
       "topicRequired": "ntfyにはトピックが必要です",
       "webhookRequired": "MattermostにはWebhook URLが必要です"
     },
-    "webhookConfigured": "Webhook設定済み"
+    "webhookConfigured": "Webhook設定済み",
+    "webAppRegistered": "インストールしたアプリから登録済み"
   },
   "days": {
     "friday": "金曜日",
@@ -98,5 +100,20 @@
   },
   "subtitle": "コーデのおすすめを受け取る方法とタイミングを設定",
   "title": "通知",
-  "updateFailed": "更新に失敗しました"
+  "updateFailed": "更新に失敗しました",
+  "device": {
+    "title": "この端末の通知",
+    "description": "コーディネートの提案をこのアプリの通知で受け取れます。タップするとコーディネートが開きます。",
+    "turnOn": "通知をオンにする",
+    "turnOff": "オフにする",
+    "onHere": "オン",
+    "otherDevice": "通知は別の端末でオンになっています。ここでオンにすると、この端末に切り替わります。",
+    "needsHomeScreen": "iPhone や iPad では、Wardrowbe をホーム画面に追加し (共有 → ホーム画面に追加)、そこから開いて通知をオンにしてください。",
+    "unsupported": "このブラウザは通知に対応していません。",
+    "blocked": "このアプリの通知はブロックされています。端末の設定で許可してから、もう一度お試しください。",
+    "enabled": "この端末の通知をオンにしました",
+    "disabled": "この端末の通知をオフにしました",
+    "enableFailed": "通知をオンにできませんでした",
+    "disableFailed": "通知をオフにできませんでした"
+  }
 }
