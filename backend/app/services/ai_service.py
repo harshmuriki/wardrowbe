@@ -260,12 +260,20 @@ class AIEndpointConfig:
         text_model: str = "phi3:mini",
         name: str = "default",
         enabled: bool = True,
+        api_key: str | None = None,
     ):
         self.url = url
         self.vision_model = vision_model
         self.text_model = text_model
         self.name = name
         self.enabled = enabled
+        # Sent only to this endpoint. User-added endpoints carry none: the server's
+        # AI_API_KEY must never reach a URL a user typed in.
+        self.api_key = api_key
+
+
+def _same_endpoint(url: str, other: str) -> bool:
+    return url.strip().rstrip("/").lower() == other.strip().rstrip("/").lower()
 
 
 class AIService:
@@ -302,6 +310,13 @@ class AIService:
                             text_model=ep.get("text_model", "phi3:mini"),
                             name=ep.get("name", "custom"),
                             enabled=True,
+                            # A user endpoint gets the server key only when it is the
+                            # server's own endpoint (e.g. a different model on it).
+                            api_key=(
+                                self.api_key
+                                if _same_endpoint(ep["url"], self.settings.ai_base_url)
+                                else None
+                            ),
                         )
                     )
 
@@ -313,6 +328,7 @@ class AIService:
                 vision_model=self.settings.ai_vision_model,
                 text_model=self.settings.ai_text_model,
                 name="default",
+                api_key=self.api_key,
             )
         )
 
@@ -321,11 +337,11 @@ class AIService:
         self.vision_model = self._endpoints[0].vision_model
         self.text_model = self._endpoints[0].text_model
 
-    def _get_headers(self) -> dict:
-        """Get headers for AI API requests, including auth if configured."""
+    def _get_headers(self, endpoint: AIEndpointConfig) -> dict:
+        """Headers for a request to `endpoint`, with its own key only."""
         headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        if endpoint.api_key:
+            headers["Authorization"] = f"Bearer {endpoint.api_key}"
         return headers
 
     def _preprocess_image(self, image_path: str | Path) -> str:
@@ -479,7 +495,7 @@ class AIService:
 
                         response = await client.post(
                             f"{endpoint.url}/chat/completions",
-                            headers=self._get_headers(),
+                            headers=self._get_headers(endpoint),
                             json=request_body,
                         )
                         response.raise_for_status()
@@ -699,7 +715,7 @@ class AIService:
                 async with httpx.AsyncClient(timeout=5, follow_redirects=True) as client:
                     # Try OpenAI-compatible /v1/models endpoint first
                     response = await client.get(
-                        f"{endpoint.url}/models", headers=self._get_headers()
+                        f"{endpoint.url}/models", headers=self._get_headers(endpoint)
                     )
                     if response.status_code == 200:
                         data = response.json()
@@ -801,7 +817,7 @@ class AIService:
 
                         response = await client.post(
                             f"{endpoint.url}/chat/completions",
-                            headers=self._get_headers(),
+                            headers=self._get_headers(endpoint),
                             json=request_body,
                         )
                         response.raise_for_status()
