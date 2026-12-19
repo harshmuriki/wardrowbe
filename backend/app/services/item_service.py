@@ -165,12 +165,16 @@ class ItemService:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
         if filters.search:
             search_term = contains_pattern(filters.search)
+            # Colours are stored as hyphenated keys ("light-blue"), so "light blue" matches too.
+            color_term = contains_pattern("-".join(filters.search.split()))
             clauses.append(
                 or_(
                     ClothingItem.name.ilike(search_term, escape="\\"),
                     ClothingItem.brand.ilike(search_term, escape="\\"),
                     ClothingItem.type.ilike(search_term, escape="\\"),
                     ClothingItem.notes.ilike(search_term, escape="\\"),
+                    ClothingItem.primary_color.ilike(color_term, escape="\\"),
+                    func.array_to_string(ClothingItem.colors, " ").ilike(color_term, escape="\\"),
                 )
             )
 
@@ -199,7 +203,10 @@ class ItemService:
             "created_at": ClothingItem.created_at,
             "last_worn": ClothingItem.last_worn_at,
             "wear_count": ClothingItem.wear_count,
-            "name": ClothingItem.name,
+            # An unnamed item is shown under its type, so it sorts under that too.
+            "name": func.lower(
+                func.coalesce(func.nullif(ClothingItem.name, ""), ClothingItem.type)
+            ),
             "type": ClothingItem.type,
         }
         sort_col = sort_columns.get(filters.sort_by or "", ClothingItem.created_at)

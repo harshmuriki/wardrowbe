@@ -1890,3 +1890,84 @@ class TestItemColorNormalisation:
 
         assert response.status_code == 200, response.text
         assert [i["id"] for i in response.json()["items"]] == [str(item.id)]
+
+
+class TestItemListSearchAndSort:
+    async def _add(self, db_session: AsyncSession, user_id, **fields) -> ClothingItem:
+        item = ClothingItem(
+            user_id=user_id,
+            image_path=f"test/{uuid4()}.jpg",
+            status=ItemStatus.ready,
+            **fields,
+        )
+        db_session.add(item)
+        await db_session.commit()
+        return item
+
+    @pytest.mark.asyncio
+    async def test_name_sort_places_unnamed_items_by_their_type(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        await self._add(db_session, test_user.id, type="shirt", name="Zebra tee")
+        await self._add(db_session, test_user.id, type="jeans")
+        await self._add(db_session, test_user.id, type="coat", name="Anorak")
+        await self._add(db_session, test_user.id, type="pants", name="")
+
+        response = await client.get(
+            "/api/v1/items",
+            params={"sort_by": "name", "sort_order": "desc"},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200
+        labels = [i["name"] or i["type"] for i in response.json()["items"]]
+        assert labels == ["Zebra tee", "pants", "jeans", "Anorak"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("term", ["navy", "NAVY", "olive", "light blue", "light-blue"])
+    async def test_search_matches_colours(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession, term
+    ):
+        match = await self._add(
+            db_session,
+            test_user.id,
+            type="shirt",
+            primary_color="navy",
+            colors=["navy", "olive", "light-blue"],
+        )
+        await self._add(db_session, test_user.id, type="shirt", primary_color="red", colors=["red"])
+
+        response = await client.get("/api/v1/items", params={"search": term}, headers=auth_headers)
+
+        assert response.status_code == 200
+        assert [i["id"] for i in response.json()["items"]] == [str(match.id)]
+
+
+class TestItemUpdateClearsText:
+    @pytest.mark.asyncio
+    async def test_null_brand_and_notes_clear_them(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            brand="Uniqlo",
+            notes="Dry clean",
+            image_path=f"test/{uuid4()}.jpg",
+            status=ItemStatus.ready,
+        )
+        db_session.add(item)
+        await db_session.commit()
+
+        response = await client.patch(
+            f"/api/v1/items/{item.id}",
+            json={"brand": None, "notes": None},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200
+        assert response.json()["brand"] is None
+        assert response.json()["notes"] is None
+        await db_session.refresh(item)
+        assert item.brand is None
+        assert item.notes is None
