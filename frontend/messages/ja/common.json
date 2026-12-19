@@ -78,5 +78,6 @@
   "wornDate": {
     "future": "今日以前の日付を選んでください。",
     "label": "着用日"
-  }
+  },
+  "notificationsRegion": "通知"
 }

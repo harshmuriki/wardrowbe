@@ -78,5 +78,6 @@
   "wornDate": {
     "future": "Scegli oggi o una data precedente.",
     "label": "Data in cui è stato indossato"
-  }
+  },
+  "notificationsRegion": "Notifiche"
 }

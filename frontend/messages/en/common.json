@@ -78,5 +78,6 @@
   "wornDate": {
     "future": "Pick today or an earlier date.",
     "label": "Date worn"
-  }
+  },
+  "notificationsRegion": "Notifications"
 }

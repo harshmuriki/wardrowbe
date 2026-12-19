@@ -92,3 +92,42 @@ export function useSyncProfileLocale(uiLocale: string) {
     mutate({ locale: uiLocale });
   }, [profile, uiLocale, mutate]);
 }
+
+const TIMEZONE_DETECTED_KEY = 'wardrowbe_timezone_detected';
+
+function browserTimezone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+// New accounts start on UTC. A profile still on UTC (or unset) takes the browser's zone, once per
+// user per browser: someone who later picks UTC in Settings on purpose keeps it.
+export function useSyncProfileTimezone() {
+  const { data: profile } = useUserProfile();
+  const { mutate } = useUpdateUserProfile({ toastsOwnErrors: true });
+  const attempted = useRef(false);
+
+  useEffect(() => {
+    if (!profile || attempted.current) return;
+    if (profile.timezone && profile.timezone !== 'UTC') return;
+    let alreadyDetected = false;
+    try {
+      alreadyDetected = localStorage.getItem(TIMEZONE_DETECTED_KEY) === profile.id;
+    } catch {
+      // Storage disabled: fall back to one attempt per page load.
+    }
+    if (alreadyDetected) return;
+    const detected = browserTimezone();
+    attempted.current = true;
+    try {
+      localStorage.setItem(TIMEZONE_DETECTED_KEY, profile.id);
+    } catch {
+      // ignore
+    }
+    if (!detected || detected === 'UTC' || resolveTimezone(detected) !== detected) return;
+    mutate({ timezone: detected });
+  }, [profile, mutate]);
+}
