@@ -404,5 +404,6 @@
     "daysAgo": "Vor {days} T. getragen",
     "today": "Heute getragen",
     "yesterday": "Gestern getragen"
-  }
+  },
+  "itemCountFiltered": "{count, plural, one {# Teil entspricht deinen Filtern} other {# Teile entsprechen deinen Filtern}}"
 }

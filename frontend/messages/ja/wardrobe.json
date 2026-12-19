@@ -404,5 +404,6 @@
     "daysAgo": "{days}日前に着用",
     "today": "今日着用",
     "yesterday": "昨日着用"
-  }
+  },
+  "itemCountFiltered": "{count, plural, other {フィルターに一致するアイテム: #件}}"
 }

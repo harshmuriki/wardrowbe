@@ -155,7 +155,7 @@ export function ItemPicker({
                 )}
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
                   <span className="text-[10px] sm:text-xs text-white font-medium truncate block">
-                    {item.name ?? item.type}
+                    {item.name || typeLabel(item.type)}
                   </span>
                 </div>
               </button>

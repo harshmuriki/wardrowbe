@@ -1,4 +1,6 @@
 {
+  "acceptError": "Impossibile salvare questo look. Riprova.",
+  "acceptedToast": "Look salvato. Goditi il tuo outfit!",
   "baseItem": {
     "all": "Tutti",
     "basePiece": "Capo base",

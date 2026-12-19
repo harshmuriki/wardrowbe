@@ -335,22 +335,23 @@ export default function StudioEditorPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-background border-b px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-background border-b px-4 py-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <Button variant="ghost" size="sm" asChild>
           <Link href={cancelHref}>
             <ChevronLeft className="h-4 w-4 mr-1" />
             {tc('cancel')}
           </Link>
         </Button>
-        <h1 className="text-lg font-semibold">
+        <h1 className="min-w-0 truncate text-lg font-semibold">
           {isEditMode ? t('new.editOutfit') : t('new.studio')}
         </h1>
-        <div className="flex flex-col items-end">
+        <div className="flex w-full flex-col items-stretch sm:w-auto sm:items-end">
           <div className="flex gap-2">
             {!isEditMode && (
               <Button
                 variant="outline"
                 size="sm"
+                className="flex-1 sm:flex-none"
                 disabled={!canSave}
                 onClick={() => handleSave(true)}
               >
@@ -361,7 +362,7 @@ export default function StudioEditorPage() {
                 )}
               </Button>
             )}
-            <Button size="sm" disabled={!canSave} onClick={() => handleSave(false)}>
+            <Button size="sm" className="flex-1 sm:flex-none" disabled={!canSave} onClick={() => handleSave(false)}>
               {mutationPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : isEditMode ? (
@@ -372,7 +373,7 @@ export default function StudioEditorPage() {
             </Button>
           </div>
           {!canSave && !mutationPending && (
-            <p className="text-xs text-muted-foreground mt-1 text-right">
+            <p className="text-xs text-muted-foreground mt-1 sm:text-right">
               {state.items.length === 0 && state.occasion === null
                 ? t('new.validation.needItemAndOccasion')
                 : state.items.length === 0
@@ -386,7 +387,7 @@ export default function StudioEditorPage() {
       </div>
 
       {pendingDraft && (
-        <div className="bg-blue-50 border-b border-blue-200 px-4 py-3 flex items-center justify-between gap-4">
+        <div className="bg-blue-50 border-b border-blue-200 px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="text-sm text-blue-900">
             {t('new.draft.found')}
           </p>

@@ -404,5 +404,6 @@
     "daysAgo": "Indossato {days}g fa",
     "today": "Indossato oggi",
     "yesterday": "Indossato ieri"
-  }
+  },
+  "itemCountFiltered": "{count, plural, one {# capo corrisponde ai filtri} other {# capi corrispondono ai filtri}}"
 }

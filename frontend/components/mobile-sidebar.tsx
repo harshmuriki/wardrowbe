@@ -57,7 +57,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
       {/* Backdrop */}
       <div
         className={cn(
-          'fixed inset-0 z-50 bg-black/50 transition-opacity duration-300',
+          'fixed inset-0 z-[60] bg-black/50 transition-opacity duration-300',
           open ? 'opacity-100' : 'opacity-0'
         )}
         onClick={onClose}
@@ -66,21 +66,21 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
       {/* Sidebar panel */}
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-72 bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-in-out',
+          'fixed inset-y-0 left-0 z-[60] flex w-[calc(18rem+env(safe-area-inset-left))] max-w-[85vw] flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-transform duration-300 ease-in-out',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Close button */}
         <button
           type="button"
-          className="absolute right-4 top-4 p-2 text-muted-foreground hover:text-foreground"
+          className="absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] z-10 p-2 text-muted-foreground hover:text-foreground"
           onClick={onClose}
         >
           <span className="sr-only">{t('closeSidebar')}</span>
           <X className="h-6 w-6" />
         </button>
 
-        <div className="flex h-full flex-col gap-y-5 overflow-y-auto px-6 pb-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto overscroll-contain px-6 pb-4">
           <div className="flex h-16 shrink-0 items-center">
             <Link href="/dashboard" className="flex items-center gap-3" onClick={onClose}>
               <img src="/logo.svg" alt={t('brandAlt')} className="h-8 w-8" />

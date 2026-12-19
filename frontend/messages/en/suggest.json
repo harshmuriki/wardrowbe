@@ -1,4 +1,6 @@
 {
+  "acceptError": "Couldn't save this look. Please try again.",
+  "acceptedToast": "Look saved. Enjoy your outfit!",
   "baseItem": {
     "all": "All",
     "basePiece": "Base item",

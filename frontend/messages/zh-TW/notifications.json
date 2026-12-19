@@ -57,7 +57,8 @@
       "webhookRequired": "Mattermost 需要 Webhook URL"
     },
     "webhookConfigured": "已設定 Webhook",
-    "webAppRegistered": "已從安裝的應用程式註冊"
+    "webAppRegistered": "已從安裝的應用程式註冊",
+    "enableChannel": "啟用{channel}通知"
   },
   "days": {
     "friday": "星期五",
@@ -96,7 +97,8 @@
     "timeLabel": "時間",
     "title": "配送排程",
     "willNotifyDayBefore": "將於前一天通知",
-    "willNotifySameDay": "將於當天通知"
+    "willNotifySameDay": "將於當天通知",
+    "enableSchedule": "啟用{day}的排程"
   },
   "subtitle": "設定接收穿搭推薦的方式和時間",
   "title": "通知",

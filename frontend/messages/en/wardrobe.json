@@ -404,5 +404,6 @@
     "daysAgo": "Worn {days}d ago",
     "today": "Worn today",
     "yesterday": "Worn yesterday"
-  }
+  },
+  "itemCountFiltered": "{count, plural, one {# item matches your filters} other {# items match your filters}}"
 }

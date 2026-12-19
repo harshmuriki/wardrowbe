@@ -1,4 +1,6 @@
 {
+  "acceptError": "Impossible d'enregistrer cette tenue. Veuillez réessayer.",
+  "acceptedToast": "Tenue enregistrée. Profitez-en !",
   "baseItem": {
     "all": "Tous",
     "basePiece": "Pièce de base",

@@ -2,6 +2,7 @@
 
 import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,29 +95,51 @@ export function BulkActionToolbar({
   const totalPages = pagination ? Math.ceil(totalItems / pagination.pageSize) : 0;
 
   return (
-    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]">
-      {/* Select All Checkbox */}
-      <div
-        className="flex items-center gap-1 sm:gap-2 cursor-pointer shrink-0"
+    <div
+      data-bulk-toolbar=""
+      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]"
+    >
+      {/* Select-all toggle for the current page */}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={isAllSelected ? true : isPartiallySelected ? 'mixed' : false}
+        aria-label={t('selectAll')}
+        className="flex h-8 items-center gap-1 sm:gap-2 rounded-md px-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onSelectAll}
       >
         {isAllSelected ? (
-          <CheckSquare className="h-5 w-5 text-primary" />
+          <CheckSquare className="h-5 w-5 text-primary" aria-hidden="true" />
         ) : isPartiallySelected ? (
-          <MinusSquare className="h-5 w-5 text-primary" />
+          <MinusSquare className="h-5 w-5 text-primary" aria-hidden="true" />
         ) : (
-          <Square className="h-5 w-5 text-muted-foreground" />
+          <Square className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         )}
-        <span className="text-sm font-medium whitespace-nowrap hidden sm:inline">
+        <span
+          className={cn(
+            'text-sm font-medium whitespace-nowrap',
+            hasSelection ? 'hidden sm:inline' : 'inline'
+          )}
+          aria-hidden="true"
+        >
           {isEverythingSelected ? t('bulkActions.all') : t('selectAll')}
         </span>
-      </div>
+      </button>
 
-      <div className="h-4 w-px bg-border shrink-0" />
+      <div
+        className={cn('h-4 w-px bg-border shrink-0', !hasSelection && 'hidden sm:block')}
+        aria-hidden="true"
+      />
 
-      <span className="text-sm text-muted-foreground whitespace-nowrap shrink-0">
+      <span
+        className={cn(
+          'text-sm text-muted-foreground whitespace-nowrap shrink-0',
+          !hasSelection && 'hidden sm:inline'
+        )}
+        aria-live="polite"
+      >
         {selectedCount === 0 ? (
-          <span className="hidden sm:inline">{t('bulkActions.noneSelected')}</span>
+          t('bulkActions.noneSelected')
         ) : selection.mode === 'all' && selection.excludedIds.size > 0 ? (
           <>
             <span className="sm:hidden">{totalItems - selection.excludedIds.size}</span>

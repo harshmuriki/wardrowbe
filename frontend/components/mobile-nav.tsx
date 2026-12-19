@@ -22,8 +22,8 @@ export function MobileNav() {
   ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <div className="flex h-16 items-center justify-around">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
+      <div className="flex h-16 items-stretch">
         {navigation.map((item) => {
           const isActive = item.href === '/dashboard'
             ? pathname === '/dashboard'
@@ -32,15 +32,17 @@ export function MobileNav() {
             <Link
               key={item.name}
               href={item.href}
+              title={item.name}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center gap-1 px-3 py-2 text-xs',
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[10.5px] leading-tight tracking-tight min-[400px]:text-[11px] sm:text-xs sm:tracking-normal',
                 isActive
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <item.icon className="h-5 w-5" aria-hidden="true" />
-              <span>{item.name}</span>
+              <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-2 w-full break-words text-center">{item.name}</span>
             </Link>
           );
         })}

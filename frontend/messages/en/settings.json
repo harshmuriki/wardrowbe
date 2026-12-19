@@ -103,6 +103,10 @@
     "title": "Location",
     "useMyLocation": "Use My Location"
   },
+  "preferencesReset": "Preferences reset to defaults",
+  "preferencesResetError": "Failed to reset preferences",
+  "preferencesSaveError": "Failed to save preferences",
+  "preferencesSaved": "Preferences saved",
   "recommendations": {
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",
     "defaultOccasion": "Default Occasion",

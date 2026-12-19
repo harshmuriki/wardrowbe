@@ -56,16 +56,21 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
   ];
 
   return (
-    <div className="flex items-center justify-center gap-2 mb-8">
+    <ol className="mx-auto mb-8 flex w-full max-w-md items-center px-2">
       {STEPS.map((step, index) => {
         const Icon = step.icon;
         const isComplete = index < currentStep;
         const isCurrent = index === currentStep;
 
         return (
-          <div key={step.id} className="flex items-center">
+          <li
+            key={step.id}
+            className="flex flex-1 items-center last:flex-none"
+            aria-current={isCurrent ? 'step' : undefined}
+          >
             <div
-              className={`flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+              title={step.title}
+              className={`flex shrink-0 items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-colors ${
                 isComplete
                   ? 'bg-primary text-primary-foreground'
                   : isCurrent
@@ -73,19 +78,21 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              {isComplete ? <Check className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
+              {isComplete ? <Check className="w-5 h-5" aria-hidden="true" /> : <Icon className="w-5 h-5" aria-hidden="true" />}
+              <span className="sr-only">{step.title}</span>
             </div>
             {index < STEPS.length - 1 && (
               <div
-                className={`w-8 h-1 mx-1 rounded ${
+                aria-hidden="true"
+                className={`h-1 min-w-2 flex-1 mx-1 sm:mx-2 rounded ${
                   index < currentStep ? 'bg-primary' : 'bg-muted'
                 }`}
               />
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 

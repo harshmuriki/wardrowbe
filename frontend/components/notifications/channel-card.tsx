@@ -63,7 +63,11 @@ export function ChannelCard({
               )}
             </div>
           </div>
-          <Switch checked={setting.enabled} onCheckedChange={onToggle} />
+          <Switch
+            checked={setting.enabled}
+            onCheckedChange={onToggle}
+            aria-label={t('channels.enableChannel', { channel: t(`channels.types.${setting.channel}`) })}
+          />
         </div>
         <div className="flex items-center gap-2 mt-4">
           <Button

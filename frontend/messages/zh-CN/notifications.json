@@ -57,7 +57,8 @@
       "webhookRequired": "Mattermost 需要填写 Webhook 地址"
     },
     "webhookConfigured": "Webhook 已配置",
-    "webAppRegistered": "已从安装的应用注册"
+    "webAppRegistered": "已从安装的应用注册",
+    "enableChannel": "启用{channel}通知"
   },
   "days": {
     "friday": "周五",
@@ -96,7 +97,8 @@
     "timeLabel": "时间",
     "title": "推送时间表",
     "willNotifyDayBefore": "将提前一天通知",
-    "willNotifySameDay": "将当天通知"
+    "willNotifySameDay": "将当天通知",
+    "enableSchedule": "启用{day}的计划"
   },
   "subtitle": "设置接收穿搭推荐的方式和时间",
   "title": "通知",

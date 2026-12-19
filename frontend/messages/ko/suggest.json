@@ -1,4 +1,6 @@
 {
+  "acceptError": "이 룩을 저장하지 못했어요. 다시 시도해 주세요.",
+  "acceptedToast": "룩을 저장했어요. 즐거운 하루 되세요!",
   "baseItem": {
     "all": "전체",
     "basePiece": "기본 아이템",

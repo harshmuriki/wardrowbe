@@ -1,4 +1,6 @@
 {
+  "acceptError": "无法保存此搭配，请重试。",
+  "acceptedToast": "已保存搭配，祝你穿得开心！",
   "baseItem": {
     "all": "全部",
     "basePiece": "基础单品",

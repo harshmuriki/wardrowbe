@@ -404,5 +404,6 @@
     "daysAgo": "{days}天前穿过",
     "today": "今天穿过",
     "yesterday": "昨天穿过"
-  }
+  },
+  "itemCountFiltered": "{count, plural, other {# 件单品符合筛选条件}}"
 }

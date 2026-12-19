@@ -103,6 +103,10 @@
     "title": "位置",
     "useMyLocation": "使用我的位置"
   },
+  "preferencesReset": "偏好設定已恢復為預設值",
+  "preferencesResetError": "重設偏好設定失敗",
+  "preferencesSaveError": "儲存偏好設定失敗",
+  "preferencesSaved": "偏好設定已儲存",
   "recommendations": {
     "avoidRepeatDays": "避免重複單品的間隔天數",
     "defaultOccasion": "預設場合",
