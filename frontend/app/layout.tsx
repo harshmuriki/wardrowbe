@@ -37,6 +37,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // Lets the page draw under the notch and home indicator so the safe-area
+  // insets below are reported; without it a home-screen app's bottom bar
+  // sits under the home indicator.
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
     { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
