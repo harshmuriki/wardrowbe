@@ -609,8 +609,11 @@ class ExpoPushProvider:
 
 
 # Web Push Provider
-# Push services cap the encrypted payload at 4 KB, so the body is kept well under it.
+# A readable notification is short; the byte cap below is what keeps the payload deliverable.
 WEB_PUSH_BODY_LIMIT = 600
+# Push services cap the encrypted payload at 4 KB and encryption adds padding and a header, so
+# the JSON (UTF-8, where a CJK character is 3 bytes and an emoji 4) is kept under this.
+WEB_PUSH_PAYLOAD_LIMIT_BYTES = 3000
 # How long a push service keeps trying to deliver to an offline device: a morning outfit is stale
 # after a few hours.
 WEB_PUSH_TTL_SECONDS = 4 * 60 * 60
@@ -618,6 +621,8 @@ WEB_PUSH_NOT_CONFIGURED = "Web Push is not configured on this server (VAPID keys
 WEB_PUSH_SUBSCRIPTION_GONE = (
     "This device's notification subscription has expired; turn notifications on again on it"
 )
+# A push service answers these when it is busy or timed out, so a later attempt can succeed.
+WEB_PUSH_RETRYABLE_CLIENT_STATUSES = frozenset({408, 429})
 
 
 def web_push_target(message: NotificationMessage) -> str:
@@ -629,11 +634,39 @@ def web_push_target(message: NotificationMessage) -> str:
     return message.url or settings.app_link("/dashboard")
 
 
+def _encode_web_push(payload: dict) -> bytes:
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def web_push_payload(payload: dict) -> bytes:
+    """Encode the payload, trimming its body until the whole JSON fits the push size cap."""
+    encoded = _encode_web_push(payload)
+    body = payload.get("body") or ""
+    if len(encoded) <= WEB_PUSH_PAYLOAD_LIMIT_BYTES or not body:
+        return encoded
+
+    # The encoded size only grows with the body's length, so the longest prefix that fits is
+    # found by bisection.
+    def with_body(length: int) -> bytes:
+        trimmed = body[:length].rstrip() + "\u2026" if length else ""
+        return _encode_web_push({**payload, "body": trimmed})
+
+    low, high = 0, len(body) - 1
+    while low < high:
+        mid = (low + high + 1) // 2
+        if len(with_body(mid)) <= WEB_PUSH_PAYLOAD_LIMIT_BYTES:
+            low = mid
+        else:
+            high = mid - 1
+    return with_body(low)
+
+
 class WebPushProvider:
     def __init__(self, config: WebPushConfig):
         self.config = config
 
     def _send_sync(self, payload: dict) -> dict:
+        import requests
         from pywebpush import WebPushException, webpush
 
         settings = get_settings()
@@ -645,18 +678,38 @@ class WebPushProvider:
                     "endpoint": self.config.endpoint,
                     "keys": {"p256dh": self.config.p256dh, "auth": self.config.auth},
                 },
-                data=json.dumps(payload),
+                data=web_push_payload(payload),
                 vapid_private_key=settings.vapid_private_key,
-                vapid_claims={"sub": settings.vapid_subject or settings.app_url},
+                vapid_claims={"sub": settings.vapid_contact},
                 ttl=WEB_PUSH_TTL_SECONDS,
                 timeout=30,
             )
         except WebPushException as e:
             status = e.response.status_code if e.response is not None else None
             if status in (404, 410):
-                return {"success": False, "error": WEB_PUSH_SUBSCRIPTION_GONE, "retryable": False}
+                return {
+                    "success": False,
+                    "error": WEB_PUSH_SUBSCRIPTION_GONE,
+                    "retryable": False,
+                    "subscription_gone": True,
+                }
             logger.warning("Web push rejected with status %s", status)
-            return {"success": False, "error": f"Push service rejected the message ({status})"}
+            retryable = (
+                status is None or status >= 500 or status in WEB_PUSH_RETRYABLE_CLIENT_STATUSES
+            )
+            return {
+                "success": False,
+                "error": f"Push service rejected the message ({status})",
+                "retryable": retryable,
+            }
+        except requests.RequestException as e:
+            logger.warning("Could not reach the push service: %s", e)
+            return {"success": False, "error": f"Could not reach the push service: {e}"}
+        except Exception as e:
+            # A bad VAPID key or subject, or a subscription key that does not decrypt, fails the
+            # same way on every attempt.
+            logger.exception("Web push could not be sent")
+            return {"success": False, "error": str(e), "retryable": False}
         return {"success": True, "status": getattr(response, "status_code", None)}
 
     async def send(self, payload: dict) -> dict:
@@ -664,7 +717,7 @@ class WebPushProvider:
             return await asyncio.to_thread(self._send_sync, payload)
         except Exception as e:
             logger.exception("Web push send failed")
-            return {"success": False, "error": str(e)}
+            return {"success": False, "error": str(e), "retryable": False}
 
     async def deliver(self, message: NotificationMessage) -> dict:
         body = message.short_body or message.body
@@ -774,6 +827,9 @@ class NotificationResult:
     response: dict | None = None
     # False when a later attempt would fail the same way, so retrying it cannot help.
     retryable: bool = True
+    # True when the channel's target is gone for good (an expired Web Push subscription), so the
+    # channel should be switched off rather than tried first on every send.
+    target_gone: bool = False
 
 
 async def send_via_channel(
@@ -804,6 +860,7 @@ async def send_via_channel(
         status=NotificationStatus.failed,
         error=result.get("error"),
         retryable=result.get("retryable", True),
+        target_gone=bool(result.get("subscription_gone")),
     )
 
 

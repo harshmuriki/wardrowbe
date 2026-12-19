@@ -3,6 +3,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, case, func, literal, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -105,10 +107,42 @@ class NotificationService:
             priority=priority,
             config=config,
         )
-        self.db.add(setting)
-        await self.db.flush()
+        # A concurrent request can add the same channel between the check and the insert.
+        try:
+            async with self.db.begin_nested():
+                self.db.add(setting)
+        except IntegrityError:
+            raise CodedValueError(
+                f"Channel {channel} already configured",
+                code="DUPLICATE_CHANNEL",
+                channel=str(channel),
+            ) from None
         await self.db.refresh(setting)
         return setting
+
+    # A device registering itself (the mobile app's push token, a browser's Web Push
+    # subscription) replaces the user's previous one and switches the channel on. A new channel
+    # goes first; an existing one keeps the priority the user gave it. One statement, so
+    # simultaneous registrations cannot both insert.
+    async def register_device_channel(
+        self, user_id: UUID, channel: NotificationChannel, config: dict
+    ) -> NotificationSettings:
+        insert = pg_insert(NotificationSettings).values(
+            user_id=user_id, channel=channel, enabled=True, priority=0, config=config
+        )
+        result = await self.db.execute(
+            insert.on_conflict_do_update(
+                index_elements=[NotificationSettings.user_id, NotificationSettings.channel],
+                set_={"config": insert.excluded.config, "enabled": True, "updated_at": func.now()},
+            ).returning(NotificationSettings.id)
+        )
+        setting_id = result.scalar_one()
+        stored = await self.db.execute(
+            select(NotificationSettings)
+            .where(NotificationSettings.id == setting_id)
+            .execution_options(populate_existing=True)
+        )
+        return stored.scalar_one()
 
     async def update_setting(
         self,
@@ -252,12 +286,26 @@ class NotificationDispatcher:
         )
         return list(result.scalars().all())
 
+    # A channel whose target is gone for good (an expired Web Push subscription) is switched off,
+    # so later sends go straight to the next channel instead of failing on it first. Turning
+    # notifications on again on the device re-enables it.
+    async def _send(
+        self, setting: NotificationSettings, message: NotificationMessage
+    ) -> NotificationResult:
+        result = await send_via_channel(setting, message)
+        if result.target_gone and setting.enabled:
+            logger.info(
+                "Disabling %s for user %s: its target is gone", setting.channel, setting.user_id
+            )
+            setting.enabled = False
+        return result
+
     async def deliver(
         self, user_id: UUID | str, message: NotificationMessage
     ) -> list[NotificationResult]:
         results = []
         for channel in await self.enabled_channels(user_id):
-            result = await send_via_channel(channel, message)
+            result = await self._send(channel, message)
             results.append(result)
             if result.status == NotificationStatus.sent:
                 break
@@ -405,7 +453,7 @@ class NotificationDispatcher:
                 retryable=False,
             )
 
-        result = await send_via_channel(channel_config, self._build_outfit_message(outfit, user))
+        result = await self._send(channel_config, self._build_outfit_message(outfit, user))
         if result.status == NotificationStatus.sent:
             await self._mark_outfit_sent(outfit, datetime.now(UTC))
         return result

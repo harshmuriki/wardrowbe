@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import and_, select
+from sqlalchemy import select
 
 from app.api.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.config import get_settings
@@ -154,6 +154,7 @@ async def update_notification_setting(
     if not setting:
         raise _setting_not_found()
     await db.commit()
+    await db.refresh(setting)
     return _setting_response(setting)
 
 
@@ -207,33 +208,12 @@ async def register_push_token(
     except ValidationError:
         raise CodedHTTPException(400, "INVALID_PUSH_TOKEN", "Invalid push token format") from None
 
-    # Check if expo_push channel already exists
-    existing = await db.execute(
-        select(NotificationSettings).where(
-            and_(
-                NotificationSettings.user_id == current_user.id,
-                NotificationSettings.channel == NotificationChannel.expo_push,
-            )
-        )
+    setting = await NotificationService(db).register_device_channel(
+        current_user.id, NotificationChannel.expo_push, {"push_token": data.push_token}
     )
-    setting = existing.scalar_one_or_none()
-
-    if setting:
-        setting.config = {"push_token": data.push_token}
-        setting.enabled = True
-    else:
-        setting = NotificationSettings(
-            user_id=current_user.id,
-            channel=NotificationChannel.expo_push,
-            enabled=True,
-            priority=0,  # Highest priority - push notifications preferred
-            config={"push_token": data.push_token},
-        )
-        db.add(setting)
-
     await db.commit()
     await db.refresh(setting)
-    return setting
+    return _setting_response(setting)
 
 
 # ============= Web Push (installed web app) =============
@@ -287,28 +267,9 @@ async def register_web_push_subscription(
 
     # One subscription per user: enabling on a device replaces the previous one, like the
     # mobile app's push token.
-    existing = await db.execute(
-        select(NotificationSettings).where(
-            and_(
-                NotificationSettings.user_id == current_user.id,
-                NotificationSettings.channel == NotificationChannel.web_push,
-            )
-        )
+    setting = await NotificationService(db).register_device_channel(
+        current_user.id, NotificationChannel.web_push, config.model_dump()
     )
-    setting = existing.scalar_one_or_none()
-    if setting:
-        setting.config = config.model_dump()
-        setting.enabled = True
-    else:
-        setting = NotificationSettings(
-            user_id=current_user.id,
-            channel=NotificationChannel.web_push,
-            enabled=True,
-            priority=0,
-            config=config.model_dump(),
-        )
-        db.add(setting)
-
     await db.commit()
     await db.refresh(setting)
     return _setting_response(setting)

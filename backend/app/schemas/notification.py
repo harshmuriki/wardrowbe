@@ -1,9 +1,13 @@
+import base64
+import binascii
 import re
 from datetime import datetime
 from enum import StrEnum
+from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, field_validator
+from cryptography.hazmat.primitives.asymmetric import ec
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.email import EmailAddress
 from app.schemas.outfit import Occasion
@@ -88,6 +92,38 @@ class ExpoPushConfig(BaseModel):
         return v
 
 
+WEB_PUSH_ENDPOINT_MAX_LENGTH = 1024
+# The server POSTs to a subscription's endpoint, so only the browsers' push services are accepted,
+# never an arbitrary (internal) host.
+WEB_PUSH_HOSTS = frozenset({"fcm.googleapis.com", "android.googleapis.com"})
+WEB_PUSH_HOST_SUFFIXES = (".push.apple.com", ".push.services.mozilla.com", ".notify.windows.com")
+WEB_PUSH_P256DH_LENGTH = 65
+WEB_PUSH_AUTH_LENGTH = 16
+
+
+def web_push_host_allowed(host: str) -> bool:
+    return host in WEB_PUSH_HOSTS or host.endswith(WEB_PUSH_HOST_SUFFIXES)
+
+
+def _base64url_bytes(value: str) -> bytes | None:
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+={0,2}", value):
+        return None
+    try:
+        return base64.urlsafe_b64decode(value.rstrip("=") + "=" * (-len(value.rstrip("=")) % 4))
+    except (binascii.Error, ValueError):
+        return None
+
+
+def _valid_p256dh(raw: bytes) -> bool:
+    if len(raw) != WEB_PUSH_P256DH_LENGTH or raw[0] != 0x04:
+        return False
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), raw)
+    except ValueError:
+        return False
+    return True
+
+
 class WebPushConfig(BaseModel):
     """A browser PushSubscription, flattened so the stored config stays string-valued."""
 
@@ -98,18 +134,49 @@ class WebPushConfig(BaseModel):
     @field_validator("endpoint")
     @classmethod
     def validate_endpoint(cls, v: str) -> str:
-        if not v.startswith("https://"):
+        invalid = CodedValueError(
+            "Push subscription endpoint must be an https URL", code="WEB_PUSH_ENDPOINT_INVALID"
+        )
+        if len(v) > WEB_PUSH_ENDPOINT_MAX_LENGTH:
+            raise invalid
+        try:
+            parts = urlsplit(v)
+            port = parts.port
+        except ValueError:
+            raise invalid from None
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.username is not None
+            or parts.password is not None
+            or port not in (None, 443)
+        ):
+            raise invalid
+        if not web_push_host_allowed(parts.hostname):
             raise CodedValueError(
-                "Push subscription endpoint must be an https URL", code="WEB_PUSH_ENDPOINT_INVALID"
+                f"Push service {parts.hostname} is not supported",
+                code="WEB_PUSH_SERVICE_UNSUPPORTED",
+                host=parts.hostname,
             )
         return v
 
-    @field_validator("p256dh", "auth")
+    @field_validator("p256dh")
     @classmethod
-    def validate_key(cls, v: str) -> str:
-        if not v or not re.fullmatch(r"[A-Za-z0-9_\-=]+", v):
+    def validate_p256dh(cls, v: str) -> str:
+        raw = _base64url_bytes(v)
+        if raw is None or not _valid_p256dh(raw):
             raise CodedValueError(
-                "Push subscription keys are missing", code="WEB_PUSH_KEYS_INVALID"
+                "Push subscription keys are missing or invalid", code="WEB_PUSH_KEYS_INVALID"
+            )
+        return v
+
+    @field_validator("auth")
+    @classmethod
+    def validate_auth(cls, v: str) -> str:
+        raw = _base64url_bytes(v)
+        if raw is None or len(raw) != WEB_PUSH_AUTH_LENGTH:
+            raise CodedValueError(
+                "Push subscription keys are missing or invalid", code="WEB_PUSH_KEYS_INVALID"
             )
         return v
 
@@ -122,13 +189,18 @@ class NotificationSettingsBase(BaseModel):
     config: dict
 
 
+# Lower sends first. Bounded so an out-of-range value is a 422, not a database overflow.
+PRIORITY_MIN = 0
+PRIORITY_MAX = 100
+
+
 class NotificationSettingsCreate(NotificationSettingsBase):
-    pass
+    priority: int = Field(default=1, ge=PRIORITY_MIN, le=PRIORITY_MAX)
 
 
 class NotificationSettingsUpdate(BaseModel):
     enabled: bool | None = None
-    priority: int | None = None
+    priority: int | None = Field(default=None, ge=PRIORITY_MIN, le=PRIORITY_MAX)
     config: dict | None = None
 
 

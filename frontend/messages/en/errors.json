@@ -150,5 +150,6 @@
   "WORN_DATE_IN_FUTURE": "A wear can't be dated after today.",
   "WEB_PUSH_ENDPOINT_INVALID": "This browser sent an invalid notification subscription. Please try turning notifications on again.",
   "WEB_PUSH_KEYS_INVALID": "This browser's notification subscription is incomplete. Please try turning notifications on again.",
-  "WEB_PUSH_NOT_CONFIGURED": "Notifications to this app aren't set up on the server yet. Ask your administrator to add VAPID keys."
+  "WEB_PUSH_NOT_CONFIGURED": "Notifications to this app aren't set up on the server yet. Ask your administrator to add VAPID keys.",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "This browser's push service ({host}) isn't supported. Try a different browser for notifications."
 }

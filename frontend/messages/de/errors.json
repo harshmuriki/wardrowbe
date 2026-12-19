@@ -150,5 +150,6 @@
   "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden.",
   "WEB_PUSH_ENDPOINT_INVALID": "Dieser Browser hat ein ungültiges Benachrichtigungs-Abo gesendet. Bitte aktiviere die Benachrichtigungen erneut.",
   "WEB_PUSH_KEYS_INVALID": "Das Benachrichtigungs-Abo dieses Browsers ist unvollständig. Bitte aktiviere die Benachrichtigungen erneut.",
-  "WEB_PUSH_NOT_CONFIGURED": "Benachrichtigungen an diese App sind auf dem Server noch nicht eingerichtet. Bitte deine Administration, VAPID-Schlüssel hinzuzufügen."
+  "WEB_PUSH_NOT_CONFIGURED": "Benachrichtigungen an diese App sind auf dem Server noch nicht eingerichtet. Bitte deine Administration, VAPID-Schlüssel hinzuzufügen.",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "Der Push-Dienst dieses Browsers ({host}) wird nicht unterstützt. Verwende für Benachrichtigungen einen anderen Browser."
 }
