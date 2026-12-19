@@ -644,6 +644,10 @@ export default function SettingsPage() {
                   <SelectItem value="Asia/Dubai">{tConst('timezones.Asia/Dubai')}</SelectItem>
                   <SelectItem value="Australia/Sydney">{tConst('timezones.Australia/Sydney')}</SelectItem>
                   <SelectItem value="Pacific/Auckland">{tConst('timezones.Pacific/Auckland')}</SelectItem>
+                  {/* A detected zone outside the list above still shows, under its IANA name */}
+                  {!tConst.has(`timezones.${timezone}`) && (
+                    <SelectItem value={timezone}>{timezone}</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -674,7 +678,7 @@ export default function SettingsPage() {
                 {t('location.saveLocation')}
               </Button>
             </div>
-            {!locationLat && !locationLon && (
+            {!locationLat && !locationLon && !locationName.trim() && (
               <p className="text-sm text-amber-600 dark:text-amber-400">
                 {t('location.required')}
               </p>

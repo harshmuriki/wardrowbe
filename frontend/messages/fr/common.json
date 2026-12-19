@@ -78,5 +78,6 @@
   "wornDate": {
     "future": "Choisissez aujourd'hui ou une date antérieure.",
     "label": "Date de port"
-  }
+  },
+  "notificationsRegion": "Notifications"
 }

@@ -78,5 +78,6 @@
   "wornDate": {
     "future": "请选择今天或更早的日期。",
     "label": "穿着日期"
-  }
+  },
+  "notificationsRegion": "通知"
 }
