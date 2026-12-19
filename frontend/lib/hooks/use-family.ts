@@ -1,26 +1,45 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api, ApiError } from '@/lib/api';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
-import { useUserProfile } from '@/lib/hooks/use-user';
+import { useUserProfile, type UserProfile } from '@/lib/hooks/use-user';
 import { Family, FamilyCreateResponse, JoinFamilyResponse, FamilyMember } from '@/lib/types';
 import { queryKeys } from '@/lib/hooks/query-keys';
 
 export function useFamily() {
   const { status } = useSession();
+  const queryClient = useQueryClient();
   useSetTokenIfAvailable();
 
   return useQuery({
     queryKey: queryKeys.family,
-    queryFn: () =>
-      api.get<Family>('/families/me').catch((error) => {
+    queryFn: () => {
+      // A user without a family gets a 404 here, which the browser logs as a
+      // failed request on every page. When the loaded profile already says the
+      // user has no family, skip the request. A profile that was invalidated
+      // (a membership change below) is not trusted, so joining still fetches.
+      const profileState = queryClient.getQueryState<UserProfile>(queryKeys.userProfile);
+      const profile = profileState?.data;
+      if (profile && !profileState.isInvalidated && !profile.family_id) {
+        return Promise.resolve(null);
+      }
+      return api.get<Family>('/families/me').catch((error) => {
         if (error instanceof ApiError && error.status === 404) return null;
         throw error;
-      }),
+      });
+    },
     enabled: status !== 'loading',
   });
+}
+
+// Joining, creating or leaving a family changes the profile's family_id, which
+// useFamily reads to decide whether to ask for the family at all, so the
+// profile is refreshed before the family itself.
+async function refreshMembership(queryClient: QueryClient) {
+  await queryClient.invalidateQueries({ queryKey: queryKeys.userProfile });
+  await queryClient.invalidateQueries({ queryKey: queryKeys.family });
 }
 
 // Matched by user id because a member's email can change under them, for example when a
@@ -43,9 +62,7 @@ export function useCreateFamily() {
       applySessionToken(session);
       return api.post<FamilyCreateResponse>('/families', { name });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.family });
-    },
+    onSuccess: () => refreshMembership(queryClient),
   });
 }
 
@@ -73,9 +90,7 @@ export function useJoinFamily() {
       applySessionToken(session);
       return api.post<JoinFamilyResponse>('/families/join', { invite_code: inviteCode });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.family });
-    },
+    onSuccess: () => refreshMembership(queryClient),
   });
 }
 
@@ -88,9 +103,7 @@ export function useJoinFamilyByToken() {
       applySessionToken(session);
       return api.post<JoinFamilyResponse>('/families/join-by-token', { token });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.family });
-    },
+    onSuccess: () => refreshMembership(queryClient),
   });
 }
 
@@ -103,9 +116,7 @@ export function useLeaveFamily() {
       applySessionToken(session);
       return api.post<{ message: string }>('/families/me/leave');
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.family });
-    },
+    onSuccess: () => refreshMembership(queryClient),
   });
 }
 
