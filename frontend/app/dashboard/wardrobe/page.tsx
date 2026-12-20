@@ -3,9 +3,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, Square, X, Download } from 'lucide-react';
+import { Plus, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, Square, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,6 +29,7 @@ import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
+import { SearchInterpretationChips, WardrobeSearchBox } from '@/components/wardrobe-search';
 import { useInfiniteItems, flattenItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -51,12 +51,16 @@ const SORT_OPTIONS = [
   { value: 'wear_count', order: 'asc' as const },
   { value: 'name', order: 'asc' as const },
   { value: 'name', order: 'desc' as const },
+  // Last, so the indexes in existing ?sort= links keep their meaning.
+  { value: 'relevance', order: 'desc' as const },
 ] as const;
 
 const SORT_LABEL_KEYS = [
   'newestFirst', 'oldestFirst', 'recentlyWorn', 'leastRecentlyWorn',
-  'mostWorn', 'leastWorn', 'nameAZ', 'nameZA',
+  'mostWorn', 'leastWorn', 'nameAZ', 'nameZA', 'relevance',
 ] as const;
+
+const RELEVANCE_SORT = SORT_OPTIONS.length - 1;
 
 function ItemCard({
   item,
@@ -366,10 +370,18 @@ export default function WardrobePage() {
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [typeFilter, setTypeFilter] = useState<string>(() => searchParams.get('type') ?? 'all');
-  const [sortIndex, setSortIndex] = useState(() => {
-    const raw = Number(searchParams.get('sort'));
-    return Number.isInteger(raw) && raw >= 0 && raw < SORT_OPTIONS.length ? raw : 0;
+  // null until the person picks a sort: a search then sorts by best match, otherwise newest first.
+  const [sortChoice, setSortChoice] = useState<number | null>(() => {
+    const param = searchParams.get('sort');
+    const raw = Number(param);
+    return param !== null && Number.isInteger(raw) && raw >= 0 && raw < SORT_OPTIONS.length ? raw : null;
   });
+  const sortIndex =
+    sortChoice !== null && !(sortChoice === RELEVANCE_SORT && !search)
+      ? sortChoice
+      : search
+        ? RELEVANCE_SORT
+        : 0;
   const [needsWash, setNeedsWash] = useState<boolean | undefined>(() =>
     searchParams.get('needsWash') === 'true' ? true : undefined
   );
@@ -412,7 +424,7 @@ export default function WardrobePage() {
 
     if (search) params.set('search', search); else params.delete('search');
     if (typeFilter !== 'all') params.set('type', typeFilter); else params.delete('type');
-    if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
+    if (sortChoice !== null && (sortChoice !== 0 || search)) params.set('sort', String(sortChoice)); else params.delete('sort');
     if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
     // The grid loads every item now; links from before that may still carry page params.
@@ -423,7 +435,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, searchParams, router]);
+  }, [search, typeFilter, sortChoice, needsWash, favoriteFilter, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -466,6 +478,7 @@ export default function WardrobePage() {
   const items = useMemo(() => flattenItemPages(data), [data]);
   usePhotoJobRefresh(data ? items : undefined);
   const total = data?.pages[0]?.total ?? 0;
+  const interpreted = data?.pages[0]?.interpreted ?? null;
 
   // Loads the next page as the end of the grid comes within a screen of view.
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -798,22 +811,12 @@ export default function WardrobePage() {
       <div className="space-y-3">
         {/* Main row: search + sort + filter toggle */}
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t('search')}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-              }}
-              className="pl-9"
-            />
-          </div>
+          <WardrobeSearchBox value={search} onChange={setSearch} />
           <div className="flex gap-2">
             <Select
               value={String(sortIndex)}
               onValueChange={(v) => {
-                setSortIndex(Number(v));
+                setSortChoice(Number(v));
               }}
             >
               <SelectTrigger className="w-full sm:w-[180px]">
@@ -821,11 +824,14 @@ export default function WardrobePage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SORT_OPTIONS.map((opt, i) => (
-                  <SelectItem key={i} value={String(i)}>
-                    {t(`sort.${SORT_LABEL_KEYS[i]}`)}
-                  </SelectItem>
-                ))}
+                {SORT_OPTIONS.map((opt, i) =>
+                  // Best match ranks a search, so it is offered only while there is one.
+                  opt.value === 'relevance' && !search ? null : (
+                    <SelectItem key={i} value={String(i)}>
+                      {t(`sort.${SORT_LABEL_KEYS[i]}`)}
+                    </SelectItem>
+                  )
+                )}
               </SelectContent>
             </Select>
             <Button
@@ -908,6 +914,10 @@ export default function WardrobePage() {
               </Button>
             )}
           </div>
+        )}
+
+        {search && interpreted && (
+          <SearchInterpretationChips query={search} interpreted={interpreted} onQueryChange={setSearch} />
         )}
       </div>
 
@@ -998,6 +1008,8 @@ export default function WardrobePage() {
         pageItems={items.length}
         onSelectAll={handleSelectPage}
         onSelectAllMatching={handleSelectAllMatching}
+        // Close matches are not what the search asked for, and select-all acts only on exact ones.
+        allowSelectAllMatching={!interpreted?.relaxed}
         onClear={handleClearSelection}
         onDelete={handleBulkDelete}
         onReanalyze={aiUiEnabled ? handleBulkReanalyze : undefined}

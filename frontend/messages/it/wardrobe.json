@@ -346,6 +346,40 @@
   "neverSuggested": "Mai suggerito",
   "pageSize": "{count} per pagina",
   "search": "Cerca capi...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "Cercato “{to}” invece di “{from}”. Rimuovi per cercare esattamente ciò che hai scritto.",
+    "excludedChip": "Escludi: {value}",
+    "facetChip": "{facet}: {value}",
+    "facets": {
+      "color": "Colore",
+      "fit": "Vestibilità",
+      "formality": "Formalità",
+      "material": "Materiale",
+      "occasion": "Occasione",
+      "pattern": "Motivo",
+      "season": "Stagione",
+      "style": "Stile",
+      "subtype": "Dettaglio",
+      "type": "Tipo"
+    },
+    "keywords": {
+      "favorite": "Preferiti",
+      "needs_wash": "Da lavare",
+      "never_worn": "Mai indossato",
+      "worn_recently": "Indossato di recente"
+    },
+    "kinds": {
+      "brand": "Marca",
+      "name": "Capo"
+    },
+    "label": "Cerca nel guardaroba",
+    "phraseChip": "Esatto: “{value}”",
+    "relaxed": "Nessuna corrispondenza esatta; mostro risultati simili.",
+    "remove": "Rimuovi {label}",
+    "suggestions": "Suggerimenti di ricerca",
+    "textChip": "Testo: {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "Meno recenti indossati",
     "leastWorn": "Meno indossati",
@@ -354,7 +388,8 @@
     "nameZA": "Nome Z–A",
     "newestFirst": "Più recenti prima",
     "oldestFirst": "Più vecchi prima",
-    "recentlyWorn": "Indossati di recente"
+    "recentlyWorn": "Indossati di recente",
+    "relevance": "Più pertinenti"
   },
   "splitPhoto": {
     "addBox": "Aggiungi un riquadro",

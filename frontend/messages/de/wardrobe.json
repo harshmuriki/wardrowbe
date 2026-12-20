@@ -346,6 +346,40 @@
   "neverSuggested": "Wird nie vorgeschlagen",
   "pageSize": "{count} pro Seite",
   "search": "Stücke suchen...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "Gesucht nach „{to}“ statt „{from}“. Entfernen, um genau nach deiner Eingabe zu suchen.",
+    "excludedChip": "Nicht: {value}",
+    "facetChip": "{facet}: {value}",
+    "facets": {
+      "color": "Farbe",
+      "fit": "Passform",
+      "formality": "Formalität",
+      "material": "Material",
+      "occasion": "Anlass",
+      "pattern": "Muster",
+      "season": "Saison",
+      "style": "Stil",
+      "subtype": "Detail",
+      "type": "Typ"
+    },
+    "keywords": {
+      "favorite": "Favoriten",
+      "needs_wash": "Muss gewaschen werden",
+      "never_worn": "Nie getragen",
+      "worn_recently": "Kürzlich getragen"
+    },
+    "kinds": {
+      "brand": "Marke",
+      "name": "Teil"
+    },
+    "label": "Garderobe durchsuchen",
+    "phraseChip": "Genau: „{value}“",
+    "relaxed": "Keine exakten Treffer; ähnliche Treffer werden angezeigt.",
+    "remove": "{label} entfernen",
+    "suggestions": "Suchvorschläge",
+    "textChip": "Text: {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "Am längsten nicht getragen",
     "leastWorn": "Am seltensten getragen",
@@ -354,7 +388,8 @@
     "nameZA": "Name Z–A",
     "newestFirst": "Neueste zuerst",
     "oldestFirst": "Älteste zuerst",
-    "recentlyWorn": "Kürzlich getragen"
+    "recentlyWorn": "Kürzlich getragen",
+    "relevance": "Beste Übereinstimmung"
   },
   "splitPhoto": {
     "addBox": "Rahmen hinzufügen",

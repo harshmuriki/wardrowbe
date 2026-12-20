@@ -31,7 +31,12 @@ import {
   ItemImage,
   RemoveBackgroundQueuedResponse,
   TaggingProgress,
+  SearchSuggestion,
 } from '@/lib/types';
+
+export interface SearchSuggestResponse {
+  suggestions: SearchSuggestion[];
+}
 import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
 import { chunkArray } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
@@ -130,6 +135,22 @@ export function flattenItemPages(data: InfiniteData<ItemListResponse, unknown> |
     }
   }
   return items;
+}
+
+// Completions for the word being typed in the wardrobe search box.
+export function useSearchSuggestions(query: string, enabled = true) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.itemSearchSuggest(query),
+    queryFn: () =>
+      api.get<SearchSuggestResponse>('/items/search/suggest', { params: { q: query } }),
+    enabled: enabled && status !== 'loading' && query.trim().length > 0 && !/\s$/.test(query),
+    // Not invalidated by item edits, so it is kept short.
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  });
 }
 
 export function useItems(filters: ItemFilter = {}, page = 1, pageSize = DEFAULT_PAGE_SIZE) {

@@ -346,6 +346,40 @@
   "neverSuggested": "추천 제외",
   "pageSize": "페이지당 {count}개",
   "search": "아이템 검색...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "“{from}” 대신 “{to}”(으)로 검색했습니다. 제거하면 입력한 그대로 검색합니다.",
+    "excludedChip": "제외: {value}",
+    "facetChip": "{facet}: {value}",
+    "facets": {
+      "color": "색상",
+      "fit": "핏",
+      "formality": "격식",
+      "material": "소재",
+      "occasion": "상황",
+      "pattern": "패턴",
+      "season": "계절",
+      "style": "스타일",
+      "subtype": "세부",
+      "type": "종류"
+    },
+    "keywords": {
+      "favorite": "즐겨찾기",
+      "needs_wash": "세탁 필요",
+      "never_worn": "착용 안 함",
+      "worn_recently": "최근 착용"
+    },
+    "kinds": {
+      "brand": "브랜드",
+      "name": "아이템"
+    },
+    "label": "옷장 검색",
+    "phraseChip": "정확히: “{value}”",
+    "relaxed": "정확히 일치하는 항목이 없어 비슷한 항목을 표시합니다.",
+    "remove": "{label} 제거",
+    "suggestions": "검색 제안",
+    "textChip": "텍스트: {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "오래 안 입은 순",
     "leastWorn": "적게 입은 순",
@@ -354,7 +388,8 @@
     "nameZA": "이름 ㅎ–ㄱ",
     "newestFirst": "최신순",
     "oldestFirst": "오래된 순",
-    "recentlyWorn": "최근 착용순"
+    "recentlyWorn": "최근 착용순",
+    "relevance": "관련도순"
   },
   "splitPhoto": {
     "addBox": "상자 추가",

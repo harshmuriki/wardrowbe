@@ -346,6 +346,40 @@
   "neverSuggested": "Never suggested",
   "pageSize": "{count} per page",
   "search": "Search items...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "Searched for “{to}” instead of “{from}”. Remove to search for exactly what you typed.",
+    "excludedChip": "Not: {value}",
+    "facetChip": "{facet}: {value}",
+    "facets": {
+      "color": "Color",
+      "fit": "Fit",
+      "formality": "Formality",
+      "material": "Material",
+      "occasion": "Occasion",
+      "pattern": "Pattern",
+      "season": "Season",
+      "style": "Style",
+      "subtype": "Detail",
+      "type": "Type"
+    },
+    "keywords": {
+      "favorite": "Favorites",
+      "needs_wash": "Needs wash",
+      "never_worn": "Never worn",
+      "worn_recently": "Worn recently"
+    },
+    "kinds": {
+      "brand": "Brand",
+      "name": "Item"
+    },
+    "label": "Search your wardrobe",
+    "phraseChip": "Exact: “{value}”",
+    "relaxed": "No exact matches; showing close matches.",
+    "remove": "Remove {label}",
+    "suggestions": "Search suggestions",
+    "textChip": "Text: {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "Least recently worn",
     "leastWorn": "Least worn",
@@ -354,7 +388,8 @@
     "nameZA": "Name Z–A",
     "newestFirst": "Newest first",
     "oldestFirst": "Oldest first",
-    "recentlyWorn": "Recently worn"
+    "recentlyWorn": "Recently worn",
+    "relevance": "Best match"
   },
   "splitPhoto": {
     "addBox": "Add a box",

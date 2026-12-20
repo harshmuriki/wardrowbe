@@ -346,6 +346,40 @@
   "neverSuggested": "Jamais suggéré",
   "pageSize": "{count} par page",
   "search": "Rechercher des articles...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "Recherche de « {to} » au lieu de « {from} ». Retirez-le pour chercher exactement ce que vous avez saisi.",
+    "excludedChip": "Sauf : {value}",
+    "facetChip": "{facet} : {value}",
+    "facets": {
+      "color": "Couleur",
+      "fit": "Coupe",
+      "formality": "Formalité",
+      "material": "Matière",
+      "occasion": "Occasion",
+      "pattern": "Motif",
+      "season": "Saison",
+      "style": "Style",
+      "subtype": "Détail",
+      "type": "Type"
+    },
+    "keywords": {
+      "favorite": "Favoris",
+      "needs_wash": "À laver",
+      "never_worn": "Jamais porté",
+      "worn_recently": "Porté récemment"
+    },
+    "kinds": {
+      "brand": "Marque",
+      "name": "Article"
+    },
+    "label": "Rechercher dans votre garde-robe",
+    "phraseChip": "Exact : « {value} »",
+    "relaxed": "Aucun résultat exact ; résultats proches affichés.",
+    "remove": "Retirer {label}",
+    "suggestions": "Suggestions de recherche",
+    "textChip": "Texte : {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "Moins récemment portés",
     "leastWorn": "Moins portés",
@@ -354,7 +388,8 @@
     "nameZA": "Nom Z–A",
     "newestFirst": "Plus récents d'abord",
     "oldestFirst": "Plus anciens d'abord",
-    "recentlyWorn": "Récemment portés"
+    "recentlyWorn": "Récemment portés",
+    "relevance": "Pertinence"
   },
   "splitPhoto": {
     "addBox": "Ajouter un cadre",

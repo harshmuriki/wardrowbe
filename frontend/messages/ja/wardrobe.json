@@ -346,6 +346,40 @@
   "neverSuggested": "提案しない",
   "pageSize": "{count} 件/ページ",
   "search": "アイテムを検索...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "「{from}」ではなく「{to}」で検索しました。削除すると入力どおりに検索します。",
+    "excludedChip": "除外: {value}",
+    "facetChip": "{facet}: {value}",
+    "facets": {
+      "color": "色",
+      "fit": "フィット",
+      "formality": "フォーマル度",
+      "material": "素材",
+      "occasion": "シーン",
+      "pattern": "柄",
+      "season": "季節",
+      "style": "スタイル",
+      "subtype": "詳細",
+      "type": "種類"
+    },
+    "keywords": {
+      "favorite": "お気に入り",
+      "needs_wash": "要洗濯",
+      "never_worn": "未着用",
+      "worn_recently": "最近着用"
+    },
+    "kinds": {
+      "brand": "ブランド",
+      "name": "アイテム"
+    },
+    "label": "ワードローブを検索",
+    "phraseChip": "完全一致: 「{value}」",
+    "relaxed": "完全に一致するアイテムはありません。近いアイテムを表示しています。",
+    "remove": "{label}を削除",
+    "suggestions": "検索候補",
+    "textChip": "テキスト: {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "最も久しく着ていない",
     "leastWorn": "着用回数が少ない",
@@ -354,7 +388,8 @@
     "nameZA": "名前 Z–A",
     "newestFirst": "新しい順",
     "oldestFirst": "古い順",
-    "recentlyWorn": "最近着用"
+    "recentlyWorn": "最近着用",
+    "relevance": "関連度順"
   },
   "splitPhoto": {
     "addBox": "枠を追加",

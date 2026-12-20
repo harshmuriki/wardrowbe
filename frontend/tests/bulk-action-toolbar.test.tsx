@@ -78,3 +78,21 @@ describe('BulkActionToolbar visibility', () => {
     expect(screen.getByRole('checkbox', { name: 'selectAll' })).toBeInTheDocument()
   })
 })
+
+describe('BulkActionToolbar when a search shows close matches', () => {
+  it('does not offer select all matching, which would act on exact matches only', () => {
+    render(
+      <BulkActionToolbar
+        selection={{ mode: 'some', selectedIds: ids(20), excludedIds: none }}
+        totalItems={50}
+        pageItems={20}
+        onSelectAll={vi.fn()}
+        onSelectAllMatching={vi.fn()}
+        allowSelectAllMatching={false}
+        onClear={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+    expect(screen.queryByText('bulkActions.selectAllMatching')).not.toBeInTheDocument()
+  })
+})

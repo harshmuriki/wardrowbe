@@ -27,6 +27,7 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
     }),
     useItem: () => query,
     useItemTypes: () => query,
+    useSearchSuggestions: () => query,
     useTaggingProgress: () => query,
     usePhotoJobRefresh: () => undefined,
     useReanalyzeItem: () => mutation,

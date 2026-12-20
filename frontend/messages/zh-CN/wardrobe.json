@@ -346,6 +346,40 @@
   "neverSuggested": "不推荐",
   "pageSize": "每页 {count} 件",
   "search": "搜索单品...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "已搜索“{to}”而不是“{from}”。移除即可按原样搜索。",
+    "excludedChip": "排除：{value}",
+    "facetChip": "{facet}：{value}",
+    "facets": {
+      "color": "颜色",
+      "fit": "版型",
+      "formality": "正式程度",
+      "material": "材质",
+      "occasion": "场合",
+      "pattern": "图案",
+      "season": "季节",
+      "style": "风格",
+      "subtype": "细节",
+      "type": "类型"
+    },
+    "keywords": {
+      "favorite": "收藏",
+      "needs_wash": "需清洗",
+      "never_worn": "从未穿过",
+      "worn_recently": "最近穿过"
+    },
+    "kinds": {
+      "brand": "品牌",
+      "name": "单品"
+    },
+    "label": "搜索衣橱",
+    "phraseChip": "精确：“{value}”",
+    "relaxed": "没有完全匹配的结果，显示相近结果。",
+    "remove": "移除{label}",
+    "suggestions": "搜索建议",
+    "textChip": "文本：{value}"
+  },
   "sort": {
     "leastRecentlyWorn": "最久未穿",
     "leastWorn": "穿着最少",
@@ -354,7 +388,8 @@
     "nameZA": "名称 Z–A",
     "newestFirst": "最新在前",
     "oldestFirst": "最早在前",
-    "recentlyWorn": "最近穿过"
+    "recentlyWorn": "最近穿过",
+    "relevance": "最佳匹配"
   },
   "splitPhoto": {
     "addBox": "添加框",
