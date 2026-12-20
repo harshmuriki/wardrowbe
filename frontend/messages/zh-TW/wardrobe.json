@@ -407,5 +407,6 @@
     "today": "今天穿過",
     "yesterday": "昨天穿過"
   },
-  "itemCountFiltered": "{count, plural, other {# 件單品符合篩選條件}}"
+  "itemCountFiltered": "{count, plural, other {# 件單品符合篩選條件}}",
+  "typeWithCount": "{type}（{count}）"
 }

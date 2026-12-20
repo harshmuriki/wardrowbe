@@ -407,5 +407,6 @@
     "today": "今日着用",
     "yesterday": "昨日着用"
   },
-  "itemCountFiltered": "{count, plural, other {フィルターに一致するアイテム: #件}}"
+  "itemCountFiltered": "{count, plural, other {フィルターに一致するアイテム: #件}}",
+  "typeWithCount": "{type}（{count}）"
 }
