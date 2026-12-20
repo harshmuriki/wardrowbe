@@ -35,6 +35,7 @@ import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
 import { Item } from '@/lib/types';
+import { ownedTypeOptions } from '@/lib/owned-type-options';
 import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { toast } from 'sonner';
 import { formatWornAgo, getWornAgoColorClass } from '@/lib/utils';
@@ -353,6 +354,7 @@ export default function WardrobePage() {
   const t = useTranslations('wardrobe');
   const tc = useTranslations('common');
   const clothingTypes = useClothingTypes();
+  const typeLabelFor = useTypeLabel();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [queuePanelOpen, setQueuePanelOpen] = useState(false);
@@ -858,9 +860,9 @@ export default function WardrobePage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('allTypes')}</SelectItem>
-                {clothingTypes.map((type) => (
+                {ownedTypeOptions(clothingTypes, itemTypes, typeFilter, typeLabelFor).map((type) => (
                   <SelectItem key={type.value} value={type.value}>
-                    {type.label}
+                    {type.count === undefined ? type.label : t('typeWithCount', { type: type.label, count: type.count })}
                   </SelectItem>
                 ))}
               </SelectContent>
