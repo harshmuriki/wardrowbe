@@ -245,12 +245,81 @@ class TaggingProgressResponse(BaseModel):
     concurrency: int = 1
 
 
+class SearchFacetMatch(BaseModel):
+    """One vocabulary term the search read, and where it sits in the query (start/end offsets)."""
+
+    facet: str
+    value: str
+    text: str
+    start: int
+    end: int
+    corrected_from: str | None = None
+    exact: bool = False
+
+
+class SearchKeywordMatch(BaseModel):
+    keyword: Literal["favorite", "needs_wash", "never_worn", "worn_recently"]
+    negated: bool = False
+    text: str
+    start: int
+    end: int
+
+
+class SearchTextMatch(BaseModel):
+    value: str
+    start: int
+    end: int
+    exact: bool = False
+
+
+class SearchCorrection(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: str = Field(alias="from")
+    to: str
+    facet: str
+    start: int
+    end: int
+
+
+class SearchInterpretation(BaseModel):
+    """How a search was read. Terms of one facet are OR-ed, facets and text are AND-ed."""
+
+    facets: list[SearchFacetMatch] = Field(default_factory=list)
+    # facet "text" for an excluded free word or quoted phrase.
+    excluded: list[SearchFacetMatch] = Field(default_factory=list)
+    keywords: list[SearchKeywordMatch] = Field(default_factory=list)
+    text: list[SearchTextMatch] = Field(default_factory=list)
+    phrases: list[SearchTextMatch] = Field(default_factory=list)
+    corrections: list[SearchCorrection] = Field(default_factory=list)
+    # Nothing matched every condition, so items matching some of them are shown. Bulk actions
+    # with select_all never act on these: they use the strict match, which is empty.
+    relaxed: bool = False
+
+
 class ItemListResponse(BaseModel):
     items: list[ItemResponse]
     total: int
     page: int
     page_size: int
     has_more: bool
+    # Set when the request had a search.
+    interpreted: SearchInterpretation | None = None
+
+
+class SearchSuggestion(BaseModel):
+    # A facet name (type, color, ...) for vocabulary, or brand / name.
+    kind: str
+    value: str
+    text: str
+    count: int
+    # What to put in the query in place of query[replace_from:].
+    insert: str
+    replace_from: int
+
+
+class SearchSuggestResponse(BaseModel):
+    suggestions: list[SearchSuggestion]
 
 
 class ItemFilterFields(BaseModel):
