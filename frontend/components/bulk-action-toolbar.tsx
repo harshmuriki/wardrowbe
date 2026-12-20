@@ -30,6 +30,8 @@ interface BulkActionToolbarProps {
   pageItems: number;
   onSelectAll: () => void;
   onSelectAllMatching: () => void;
+  // False hides "select all matching", e.g. while a search shows close rather than exact matches.
+  allowSelectAllMatching?: boolean;
   onClear: () => void;
   onDelete: () => void;
   onReanalyze?: () => void;
@@ -52,6 +54,7 @@ export function BulkActionToolbar({
   pageItems,
   onSelectAll,
   onSelectAllMatching,
+  allowSelectAllMatching = true,
   onClear,
   onDelete,
   onReanalyze,
@@ -86,6 +89,7 @@ export function BulkActionToolbar({
   const hasSelection = selectedCount > 0;
   const isEverythingSelected = hasSelection && selectedCount === totalItems;
   const canSelectAllMatching =
+    allowSelectAllMatching &&
     selection.mode === 'some' && selection.selectedIds.size === pageItems && pageItems > 0 && pageItems < totalItems;
 
   // Nothing to select (an empty wardrobe or no search results): the bar would only cover the

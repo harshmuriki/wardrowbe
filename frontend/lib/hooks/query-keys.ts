@@ -38,6 +38,8 @@ export const queryKeys = {
   item: (itemId: string) => [...ITEM, itemId] as const,
   everyItem: ITEM,
   itemTypes: ['item-types'] as const,
+  // Outside ['items']: the list updaters assume every entry there is a list response.
+  itemSearchSuggest: (query: string) => ['item-search-suggest', query] as const,
   colorDistribution: ['color-distribution'] as const,
   taggingProgress: ['tagging-progress'] as const,
   washHistory: (itemId: string) => ['wash-history', itemId] as const,

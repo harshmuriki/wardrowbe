@@ -77,12 +77,81 @@ export interface RemoveBackgroundQueuedResponse {
   job_id: string;
 }
 
+export type SearchFacet =
+  | 'type'
+  | 'subtype'
+  | 'color'
+  | 'material'
+  | 'pattern'
+  | 'style'
+  | 'season'
+  | 'fit'
+  | 'formality'
+  | 'occasion';
+
+export type SearchKeyword = 'favorite' | 'needs_wash' | 'never_worn' | 'worn_recently';
+
+// start/end are offsets into the search string the server read.
+export interface SearchFacetMatch {
+  facet: SearchFacet | 'text';
+  value: string;
+  text: string;
+  start: number;
+  end: number;
+  corrected_from?: string | null;
+  exact?: boolean;
+}
+
+export interface SearchKeywordMatch {
+  keyword: SearchKeyword;
+  negated: boolean;
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface SearchTextMatch {
+  value: string;
+  start: number;
+  end: number;
+  exact: boolean;
+}
+
+export interface SearchCorrection {
+  from: string;
+  to: string;
+  facet: SearchFacet;
+  start: number;
+  end: number;
+}
+
+export interface SearchInterpretation {
+  facets: SearchFacetMatch[];
+  excluded: SearchFacetMatch[];
+  keywords: SearchKeywordMatch[];
+  text: SearchTextMatch[];
+  phrases: SearchTextMatch[];
+  corrections: SearchCorrection[];
+  // Nothing matched every condition, so close matches are shown; select-all is not offered.
+  relaxed: boolean;
+}
+
+export interface SearchSuggestion {
+  kind: SearchFacet | 'brand' | 'name';
+  value: string;
+  text: string;
+  count: number;
+  insert: string;
+  replace_from: number;
+}
+
 export interface ItemListResponse {
   items: Item[];
   total: number;
   page: number;
   page_size: number;
   has_more: boolean;
+  interpreted?: SearchInterpretation | null;
 }
 
 export interface AnalysisInProgress {
