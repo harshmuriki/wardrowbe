@@ -61,6 +61,9 @@ from app.schemas.item import (
     RemoveBackgroundQueuedResponse,
     RemoveBackgroundRequest,
     ReorderImagesRequest,
+    SearchInterpretation,
+    SearchSuggestion,
+    SearchSuggestResponse,
     TaggingProgressResponse,
     WashHistoryResponse,
     failure_reason,
@@ -210,8 +213,16 @@ async def list_items(
     favorite: bool | None = None,
     needs_wash: bool | None = None,
     is_archived: bool = False,
-    search: str | None = None,
-    sort_by: str | None = None,
+    search: str | None = Query(
+        None,
+        description=(
+            "Wardrobe search: vocabulary terms become facets (OR within one, AND across), "
+            '-term / not term exclude, "quotes" match literally; the rest is full-text.'
+        ),
+    ),
+    sort_by: str | None = Query(
+        None, description="created_at, last_worn, wear_count, name, type or relevance"
+    ),
     sort_order: str = "desc",
 ) -> ItemListResponse:
     color_list = colors.split(",") if colors else None
@@ -231,7 +242,7 @@ async def list_items(
     )
 
     item_service = ItemService(db)
-    items, total = await item_service.get_list(
+    items, total, interpreted = await item_service.get_list(
         user_id=current_user.id,
         filters=filters,
         page=pagination.page,
@@ -244,7 +255,22 @@ async def list_items(
         page=pagination.page,
         page_size=pagination.page_size,
         has_more=pagination.has_more(total),
+        interpreted=SearchInterpretation.model_validate(interpreted) if interpreted else None,
     )
+
+
+@router.get("/search/suggest", response_model=SearchSuggestResponse)
+async def suggest_search_terms(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    q: str = Query("", max_length=200),
+    limit: int = Query(8, ge=1, le=20),
+) -> SearchSuggestResponse:
+    """Completions for the word being typed: vocabulary the wardrobe has, brands and names."""
+    suggestions = await ItemService(db).suggest_search(
+        current_user.id, q, current_user.locale, limit
+    )
+    return SearchSuggestResponse(suggestions=[SearchSuggestion(**s) for s in suggestions])
 
 
 @router.post("", response_model=ItemResponse, status_code=status.HTTP_201_CREATED)

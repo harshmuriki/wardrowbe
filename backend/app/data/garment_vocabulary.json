@@ -124,5 +124,29 @@
     "mauve": "purple",
     "lavender": "purple",
     "mustard": "yellow"
+  },
+  "search_synonyms": {
+    "type": {
+      "tee": "t-shirt", "tshirt": "t-shirt", "tees": "t-shirt",
+      "jean": "jeans", "pant": "pants", "slacks": "pants", "trouser": "pants",
+      "sneaker": "sneakers", "trainers": "sneakers", "trainer": "sneakers",
+      "boot": "boots", "shoe": "shoes", "sandal": "sandals", "heel": "heels", "legging": "leggings",
+      "jumper": "sweater", "knitwear": "sweater", "hoody": "hoodie",
+      "tank": "tank-top", "singlet": "tank-top", "cami": "camisole",
+      "purse": "bag", "handbag": "bag", "backpack": "bag", "tote": "bag",
+      "necktie": "tie", "cap": "hat", "beanie": "hat", "accessory": "accessories",
+      "romper": "jumpsuit", "playsuit": "jumpsuit", "dungarees": "overalls", "waistcoat": "vest"
+    },
+    "pattern": {
+      "stripes": "striped", "stripe": "striped", "stripy": "striped",
+      "check": "checkered", "checked": "checkered", "checks": "checkered", "gingham": "checkered",
+      "tartan": "plaid", "flowers": "floral", "flowery": "floral", "dots": "polka-dot", "dotted": "polka-dot",
+      "camo": "camouflage", "leopard": "animal-print", "zebra": "animal-print", "plain": "solid", "printed": "graphic"
+    },
+    "subtype": {"jean jacket": "denim-jacket", "chino": "chinos", "jogger": "joggers", "sweatpant": "sweatpants"},
+    "material": {"leather look": "leather", "woolen": "wool", "woollen": "wool", "cashmere": "wool", "merino": "wool", "knitted": "knit"},
+    "season": {"autumn": "fall", "all season": "all-season", "year round": "all-season"},
+    "fit": {"skinny": "slim", "tight": "slim", "baggy": "oversized", "loose": "relaxed"},
+    "formality": {"dressy": "formal"}
   }
 }

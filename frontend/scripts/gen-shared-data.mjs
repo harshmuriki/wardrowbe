@@ -122,6 +122,29 @@ const TARGETS = [
 const check = process.argv.includes('--check');
 let stale = false;
 
+// The reverse direction: the wardrobe search matches translated vocabulary ("schwarz", "jean"),
+// but the translations live in messages/<locale>/constants.json, outside the backend image's build
+// context. So the labels the search needs are copied into backend/app/data/generated.
+const SEARCH_LABEL_NAMESPACES = [
+  'types', 'subtypes', 'colors', 'materials', 'patterns', 'styles', 'seasons', 'fits', 'formalities', 'occasions',
+];
+const MESSAGES_DIR = resolve(ROOT, 'messages');
+const SEARCH_LABELS_PATH = resolve(DATA_DIR, 'generated', 'search_labels.json');
+
+function renderSearchLabels() {
+  const { supported } = JSON.parse(readFileSync(resolve(DATA_DIR, 'locales.json'), 'utf8'));
+  const labels = {};
+  for (const locale of supported) {
+    const constants = JSON.parse(readFileSync(resolve(MESSAGES_DIR, locale, 'constants.json'), 'utf8'));
+    labels[locale] = {};
+    for (const namespace of SEARCH_LABEL_NAMESPACES) {
+      const entries = Object.entries(constants[namespace] ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+      labels[locale][namespace] = Object.fromEntries(entries);
+    }
+  }
+  return `${JSON.stringify({ _generated: 'from frontend/messages/*/constants.json by frontend/scripts/gen-shared-data.mjs; run npm run vocab:gen', labels }, null, 2)}\n`;
+}
+
 for (const { source, output, render } of TARGETS) {
   const data = JSON.parse(readFileSync(resolve(DATA_DIR, source), 'utf8'));
   const expected = [...header(source), ...render(data), ''].join('\n');
@@ -137,6 +160,21 @@ for (const { source, output, render } of TARGETS) {
     mkdirSync(OUTPUT_DIR, { recursive: true });
     writeFileSync(path, expected);
     console.log(`Wrote ${path}`);
+  }
+}
+
+{
+  const expected = renderSearchLabels();
+  if (check) {
+    const current = existsSync(SEARCH_LABELS_PATH) ? readFileSync(SEARCH_LABELS_PATH, 'utf8') : null;
+    if (current !== expected) {
+      console.error('backend/app/data/generated/search_labels.json is out of date with messages/*/constants.json; run `npm run vocab:gen`.');
+      stale = true;
+    }
+  } else {
+    mkdirSync(dirname(SEARCH_LABELS_PATH), { recursive: true });
+    writeFileSync(SEARCH_LABELS_PATH, expected);
+    console.log(`Wrote ${SEARCH_LABELS_PATH}`);
   }
 }
 

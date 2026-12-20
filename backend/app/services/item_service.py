@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -16,6 +17,7 @@ from app.models.item import (
     TaggingStatus,
     WashHistory,
 )
+from app.models.user import User
 from app.schemas.item import (
     DEFAULT_WASH_INTERVALS,
     USER_TAG_KEYS,
@@ -24,9 +26,17 @@ from app.schemas.item import (
     ItemFilterFields,
     ItemUpdate,
 )
+from app.services.item_search import (
+    SearchPlan,
+    build_search,
+    free_suggestions,
+    known_words_from,
+    parse_query,
+    vocabulary_suggestions,
+)
 from app.utils.errors import Coded
-from app.utils.search import contains_pattern
 from app.utils.tag_validation import normalize_tag_edits
+from app.utils.timezone import resolve_timezone
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
@@ -163,22 +173,39 @@ class ItemService:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
-        if filters.search:
-            search_term = contains_pattern(filters.search)
-            # Colours are stored as hyphenated keys ("light-blue"), so "light blue" matches too.
-            color_term = contains_pattern("-".join(filters.search.split()))
-            clauses.append(
-                or_(
-                    ClothingItem.name.ilike(search_term, escape="\\"),
-                    ClothingItem.brand.ilike(search_term, escape="\\"),
-                    ClothingItem.type.ilike(search_term, escape="\\"),
-                    ClothingItem.notes.ilike(search_term, escape="\\"),
-                    ClothingItem.primary_color.ilike(color_term, escape="\\"),
-                    func.array_to_string(ClothingItem.colors, " ").ilike(color_term, escape="\\"),
-                )
-            )
-
         return clauses
+
+    async def _search_plan(self, user_id: UUID, search: str | None) -> SearchPlan | None:
+        if not search or not search.replace("\x00", "").strip():
+            return None
+        user = (
+            await self.db.execute(select(User.locale, User.timezone).where(User.id == user_id))
+        ).one_or_none()
+        # Words of the person's own names and brands are never "corrected" into vocabulary.
+        names = await self.db.execute(
+            select(ClothingItem.name, ClothingItem.brand)
+            .where(ClothingItem.user_id == user_id)
+            .distinct()
+        )
+        known = known_words_from(value for row in names for value in row)
+        parsed = parse_query(search, known, user.locale if user else None)
+        today = datetime.now(resolve_timezone(user.timezone if user else None)).date()
+        return build_search(parsed, today)
+
+    async def filter_clauses(
+        self, user_id: UUID, filters: ItemFilterFields
+    ) -> tuple[list, SearchPlan | None]:
+        """The WHERE clauses for a filter set, search included.
+
+        invariant: the wardrobe list and every select-all bulk action (and export) build their
+        clauses here, so "select all matching" acts on exactly the items the list shows for a
+        strict match. The relaxed close-matches fallback exists only in get_list.
+        """
+        clauses = self._build_filter_clauses(user_id, filters)
+        plan = await self._search_plan(user_id, filters.search)
+        if plan is not None:
+            clauses += plan.strict
+        return clauses, plan
 
     async def get_list(
         self,
@@ -186,17 +213,31 @@ class ItemService:
         filters: ItemFilter,
         page: int = 1,
         page_size: int = 20,
-    ) -> tuple[list[ClothingItem], int]:
+    ) -> tuple[list[ClothingItem], int, dict | None]:
+        """A page of items, their total, and how the search was read (None without a search).
+
+        When a search matches nothing as asked but would match something with any one of its
+        conditions, those close matches are returned and the interpretation says relaxed.
+        """
+        clauses, plan = await self.filter_clauses(user_id, filters)
+
+        async def count(where: list) -> int:
+            query = select(func.count()).select_from(ClothingItem).where(*where)
+            return (await self.db.execute(query)).scalar() or 0
+
+        total = await count(clauses)
+        relaxed = False
+        if plan is not None and total == 0 and plan.relaxed is not None:
+            relaxed_clauses = self._build_filter_clauses(user_id, filters) + plan.relaxed
+            relaxed_total = await count(relaxed_clauses)
+            if relaxed_total:
+                clauses, total, relaxed = relaxed_clauses, relaxed_total, True
+
         query = (
             select(ClothingItem)
-            .where(*self._build_filter_clauses(user_id, filters))
+            .where(*clauses)
             .options(selectinload(ClothingItem.additional_images))
         )
-
-        # Get total count
-        count_query = select(func.count()).select_from(query.subquery())
-        total_result = await self.db.execute(count_query)
-        total = total_result.scalar() or 0
 
         # Sorting
         sort_columns = {
@@ -209,8 +250,16 @@ class ItemService:
             ),
             "type": ClothingItem.type,
         }
+        by_relevance = plan is not None and filters.sort_by in (None, "", "relevance")
         sort_col = sort_columns.get(filters.sort_by or "", ClothingItem.created_at)
-        if filters.sort_order == "asc":
+        if by_relevance:
+            # Best match first; equally good matches newest first, as the default sort is.
+            query = query.order_by(
+                plan.score.desc(),
+                ClothingItem.created_at.desc().nulls_last(),
+                ClothingItem.id.asc(),
+            )
+        elif filters.sort_order == "asc":
             query = query.order_by(sort_col.asc().nulls_last(), ClothingItem.id.asc())
         else:
             query = query.order_by(sort_col.desc().nulls_last(), ClothingItem.id.asc())
@@ -219,7 +268,104 @@ class ItemService:
         result = await self.db.execute(query)
         items = list(result.scalars().all())
 
-        return items, total
+        interpreted = None
+        if plan is not None:
+            interpreted = {**plan.parsed.to_dict(), "relaxed": relaxed}
+        return items, total, interpreted
+
+    async def suggest_search(
+        self, user_id: UUID, query: str, locale: str | None, limit: int = 8
+    ) -> list[dict]:
+        """Completions for the word (or two) at the end of query, most used first.
+
+        Vocabulary terms appear only when an active item has them, so a suggestion never leads
+        to an empty result; brands and names come from the same items.
+        """
+        query = query.replace("\x00", "")
+        if not query or query[-1].isspace():
+            return []
+        # The fragment being typed: the last word, and the last two for "light bl".
+        words = list(re.finditer(r"\S+", query))
+        fragments = []
+        if len(words) >= 2:
+            fragments.append(words[-2].start())
+        fragments.append(words[-1].start())
+
+        active = (ClothingItem.user_id == user_id, ClothingItem.is_archived.is_(False))
+        rows = (
+            await self.db.execute(
+                select(
+                    ClothingItem.type,
+                    ClothingItem.subtype,
+                    ClothingItem.colors,
+                    ClothingItem.primary_color,
+                    ClothingItem.material,
+                    ClothingItem.pattern,
+                    ClothingItem.style,
+                    ClothingItem.season,
+                    ClothingItem.formality,
+                    ClothingItem.tags["fit"].astext,
+                ).where(*active)
+            )
+        ).all()
+        counts: Counter[tuple[str, str]] = Counter()
+        for (
+            type_,
+            subtype,
+            colors,
+            primary,
+            material,
+            pattern,
+            style,
+            season,
+            formality,
+            fit,
+        ) in rows:
+            values = {("type", type_), ("material", material), ("pattern", pattern)}
+            values |= {("formality", formality), ("fit", fit)}
+            if subtype:
+                values.add(("subtype", subtype.lower().replace(" ", "-")))
+            values |= {("color", c) for c in {*(colors or []), primary} if c}
+            values |= {("style", v) for v in style or []}
+            values |= {("season", v) for v in season or []}
+            counts.update(v for v in values if v[1])
+
+        free_rows = []
+        for kind, column in (("brand", ClothingItem.brand), ("name", ClothingItem.name)):
+            result = await self.db.execute(
+                select(column, func.count())
+                .where(*active, column.is_not(None), column != "")
+                .group_by(column)
+            )
+            free_rows += [(kind, value, n) for value, n in result.all()]
+
+        out: list[dict] = []
+        seen: set[tuple[str, str]] = set()
+        for start in fragments:
+            fragment = query[start:]
+            negation = "-" if fragment.startswith("-") else ""
+            prefix = fragment[len(negation) :].lstrip('"')
+            if not prefix:
+                continue
+            found = vocabulary_suggestions(prefix, counts, locale, limit)
+            found += free_suggestions(prefix, free_rows, limit)
+            for suggestion in found:
+                key = (suggestion["kind"], suggestion["value"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                text = suggestion["text"]
+                if suggestion["kind"] == "name":
+                    insert = '"' + text.replace('"', "") + '"'
+                elif suggestion["kind"] == "brand":
+                    insert = text
+                else:
+                    insert = text.lower()
+                out.append({**suggestion, "insert": negation + insert, "replace_from": start})
+        vocabulary_first = sorted(
+            out, key=lambda s: (s["replace_from"], s["kind"] in ("brand", "name"))
+        )
+        return vocabulary_first[:limit]
 
     async def get_ids_by_filter(
         self,
@@ -229,9 +375,8 @@ class ItemService:
         after_id: UUID | None = None,
         limit: int | None = None,
     ) -> list[UUID]:
-        query = select(ClothingItem.id).where(
-            *self._build_filter_clauses(user_id, filters or ItemFilterFields())
-        )
+        clauses, _ = await self.filter_clauses(user_id, filters or ItemFilterFields())
+        query = select(ClothingItem.id).where(*clauses)
 
         if excluded_ids:
             query = query.where(ClothingItem.id.notin_(excluded_ids))
