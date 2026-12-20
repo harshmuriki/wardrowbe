@@ -332,7 +332,7 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `BG_REMOVAL_PROVIDER` | Background removal backend: `rembg` or `http` (default: `rembg`) | No |
+| `BG_REMOVAL_PROVIDER` | Background removal backend: `rembg`, `http` or `ai` (default: `rembg`) | No |
 | `BG_REMOVAL_MODEL` | rembg model name (default: `u2net`) | No |
 | `BG_REMOVAL_URL` | URL for HTTP bg removal provider | If http |
 | `BG_REMOVAL_API_KEY` | API key for HTTP bg removal provider | No |
@@ -437,6 +437,14 @@ BG_REMOVAL_PROVIDER=http
 BG_REMOVAL_URL=http://withoutbg:5000
 BG_REMOVAL_API_KEY=          # optional
 ```
+
+To redraw the photo on a white background with the photo-cleanup image model instead (no local model, but one paid image-edit call per photo, and it redraws rather than cuts out; see `IMAGE_CLEANUP_*`):
+
+```env
+BG_REMOVAL_PROVIDER=ai
+```
+
+With `http` or `ai` you can build a backend image without rembg and its model (about 850 MB smaller): `docker build --build-arg LOCAL_BG_REMOVAL=false backend`.
 
 If neither is configured, the remove-background button returns a 501 with setup instructions.
 

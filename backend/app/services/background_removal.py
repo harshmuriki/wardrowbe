@@ -61,6 +61,19 @@ class HttpProvider(BackgroundRemovalProvider):
         return Image.open(BytesIO(response.content)).convert("RGBA")
 
 
+class AiCleanupProvider(BackgroundRemovalProvider):
+    """Redraw the photo on a plain white background with the photo-cleanup image model.
+
+    Needs no local model, but costs an image-edit call per photo and redraws rather than
+    masks (see app.services.image_cleanup).
+    """
+
+    def remove(self, image: Image.Image) -> Image.Image:
+        from app.services.image_cleanup import clean_up_image
+
+        return clean_up_image(image).convert("RGBA")
+
+
 _provider: BackgroundRemovalProvider | None = None
 
 
@@ -74,11 +87,18 @@ def get_provider() -> BackgroundRemovalProvider:
 
     if provider_type == "rembg":
         _provider = RembgProvider(model=settings.bg_removal_model)
+    elif provider_type == "ai":
+        from app.services.image_cleanup import _endpoint
+
+        _endpoint()  # raises when no image endpoint and key are configured
+        _provider = AiCleanupProvider()
     elif provider_type == "http":
         if not settings.bg_removal_url:
             raise ValueError("BG_REMOVAL_URL is required when BG_REMOVAL_PROVIDER=http")
         _provider = HttpProvider(url=settings.bg_removal_url, api_key=settings.bg_removal_api_key)
     else:
-        raise ValueError(f"Unknown BG_REMOVAL_PROVIDER: {provider_type}. Use 'rembg' or 'http'.")
+        raise ValueError(
+            f"Unknown BG_REMOVAL_PROVIDER: {provider_type}. Use 'rembg', 'http' or 'ai'."
+        )
 
     return _provider

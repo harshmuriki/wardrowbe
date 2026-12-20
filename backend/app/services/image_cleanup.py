@@ -44,7 +44,11 @@ def _endpoint() -> tuple[str, str]:
 
 
 def _upload_jpeg(path: Path) -> bytes:
-    image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    return _encode_jpeg(ImageOps.exif_transpose(Image.open(path)))
+
+
+def _encode_jpeg(image: Image.Image) -> bytes:
+    image = image.convert("RGB")
     buf = io.BytesIO()
     image.save(buf, format="JPEG", quality=92)
     return buf.getvalue()
@@ -52,6 +56,17 @@ def _upload_jpeg(path: Path) -> bytes:
 
 def clean_up_photo(path: Path) -> Image.Image:
     """Send the photo at `path` to the image edit endpoint and return the cleaned image."""
+    _endpoint()  # report a missing key before reading the photo
+    return clean_up_image_bytes(_upload_jpeg(path))
+
+
+def clean_up_image(image: Image.Image) -> Image.Image:
+    """Like clean_up_photo, for an image already in memory."""
+    _endpoint()
+    return clean_up_image_bytes(_encode_jpeg(image))
+
+
+def clean_up_image_bytes(jpeg: bytes) -> Image.Image:
     settings = get_settings()
     base, key = _endpoint()
     response = httpx.post(
@@ -66,7 +81,7 @@ def clean_up_photo(path: Path) -> Image.Image:
             "output_format": "jpeg",
             "n": "1",
         },
-        files={"image": ("photo.jpg", _upload_jpeg(path), "image/jpeg")},
+        files={"image": ("photo.jpg", jpeg, "image/jpeg")},
         timeout=settings.image_cleanup_timeout,
     )
     response.raise_for_status()

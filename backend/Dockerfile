@@ -14,8 +14,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
+# LOCAL_BG_REMOVAL=false leaves out rembg and its baked model (~250 MB of packages plus the
+# model) for deployments that remove backgrounds with BG_REMOVAL_PROVIDER=http or ai.
+ARG LOCAL_BG_REMOVAL=true
 COPY requirements.txt requirements-extras.txt ./
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-extras.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && if [ "$LOCAL_BG_REMOVAL" = "true" ]; then pip install --no-cache-dir -r requirements-extras.txt; fi
 
 # REMBG_HOME is outside /root because the app runs as non-root uids. The model is baked into
 # baked/ and linked from models/, so a volume mounted over models/ cannot hide it: the entrypoint
@@ -28,12 +32,17 @@ ARG BG_REMOVAL_MODEL=u2net
 ENV REMBG_HOME=/opt/rembg \
     NUMBA_CACHE_DIR=/opt/numba_cache \
     NUMBA_CPU_NAME=generic
-RUN python -c "from rembg import new_session; new_session('$BG_REMOVAL_MODEL')" \
-    && mv /opt/rembg/models /opt/rembg/baked \
-    && mkdir -m 1777 /opt/rembg/models \
-    && ln -s /opt/rembg/baked/* /opt/rembg/models/ \
-    && chmod -R a+rX /opt/rembg/baked \
-    && chmod -R a+rwX /opt/numba_cache
+RUN if [ "$LOCAL_BG_REMOVAL" = "true" ]; then \
+        python -c "from rembg import new_session; new_session('$BG_REMOVAL_MODEL')" \
+        && mv /opt/rembg/models /opt/rembg/baked \
+        && mkdir -m 1777 /opt/rembg/models \
+        && ln -s /opt/rembg/baked/* /opt/rembg/models/ \
+        && chmod -R a+rX /opt/rembg/baked \
+        && chmod -R a+rwX /opt/numba_cache; \
+    else \
+        mkdir -p /opt/rembg/baked /opt/numba_cache \
+        && mkdir -m 1777 /opt/rembg/models; \
+    fi
 
 # Copy application code
 COPY . .

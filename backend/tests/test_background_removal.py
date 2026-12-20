@@ -179,3 +179,51 @@ class TestGetProvider:
     def test_is_abstract(self):
         with pytest.raises(TypeError):
             BackgroundRemovalProvider()
+
+
+class TestAiCleanupProvider:
+    def setup_method(self):
+        import app.services.background_removal as mod
+
+        mod._provider = None
+
+    def test_ai_provider_selected_when_cleanup_endpoint_configured(self):
+        from app.services.background_removal import AiCleanupProvider
+
+        settings = MagicMock()
+        settings.bg_removal_provider = "ai"
+        with (
+            patch("app.services.background_removal.get_settings", return_value=settings),
+            patch("app.services.image_cleanup._endpoint", return_value=("https://x/v1", "k")),
+        ):
+            assert isinstance(get_provider(), AiCleanupProvider)
+
+    def test_ai_provider_unavailable_without_endpoint(self):
+        from app.services.image_cleanup import ImageCleanupUnavailableError
+
+        settings = MagicMock()
+        settings.bg_removal_provider = "ai"
+        with (
+            patch("app.services.background_removal.get_settings", return_value=settings),
+            patch(
+                "app.services.image_cleanup._endpoint",
+                side_effect=ImageCleanupUnavailableError("no key"),
+            ),
+            pytest.raises(ImageCleanupUnavailableError),
+        ):
+            get_provider()
+
+    def test_remove_sends_the_photo_to_cleanup_and_returns_opaque_rgba(self):
+        from app.services.background_removal import AiCleanupProvider
+
+        cleaned = Image.new("RGB", (64, 80), (255, 255, 255))
+        with (
+            patch("app.services.image_cleanup._endpoint", return_value=("https://x/v1", "k")),
+            patch("app.services.image_cleanup.clean_up_image_bytes", return_value=cleaned) as call,
+        ):
+            result = AiCleanupProvider().remove(_make_rgb_image())
+
+        sent = Image.open(BytesIO(call.call_args.args[0]))
+        assert sent.format == "JPEG" and sent.size == (100, 100)
+        assert result.mode == "RGBA" and result.size == (64, 80)
+        assert result.getextrema()[3] == (255, 255)
