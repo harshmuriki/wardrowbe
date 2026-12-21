@@ -444,7 +444,7 @@ To redraw the photo on a white background with the photo-cleanup image model ins
 BG_REMOVAL_PROVIDER=ai
 ```
 
-With `http` or `ai` you can build a backend image without rembg and its model (about 850 MB smaller): `docker build --build-arg LOCAL_BG_REMOVAL=false backend`.
+With `http` or `ai` you can build a backend image without rembg and its model (about 850 MB instead of 1.7 GB): `docker build --build-arg LOCAL_BG_REMOVAL=false backend`.
 
 If neither is configured, the remove-background button returns a 501 with setup instructions.
 

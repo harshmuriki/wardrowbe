@@ -1,25 +1,39 @@
-FROM python:3.11-slim
+# Build stage: compilers and headers stay here, so the runtime image only gets the installed
+# packages. Everything goes into a virtualenv that the runtime stage copies whole.
+FROM python:3.11-slim AS builder
 
-WORKDIR /app
-
-# Install system dependencies
-# ca-certificates is listed so a build takes Debian's current CA bundle even when the base image
-# lags it: OIDC discovery and SMTP verify TLS against this store, not certifi.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
-    ca-certificates \
     libpq-dev \
-    curl \
-    gosu \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
+RUN python -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
 # LOCAL_BG_REMOVAL=false leaves out rembg and its baked model (~250 MB of packages plus the
 # model) for deployments that remove backgrounds with BG_REMOVAL_PROVIDER=http or ai.
 ARG LOCAL_BG_REMOVAL=true
 COPY requirements.txt requirements-extras.txt ./
 RUN pip install --no-cache-dir -r requirements.txt \
     && if [ "$LOCAL_BG_REMOVAL" = "true" ]; then pip install --no-cache-dir -r requirements-extras.txt; fi
+
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# ca-certificates is listed so a build takes Debian's current CA bundle even when the base image
+# lags it: OIDC discovery and SMTP verify TLS against this store, not certifi.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    gosu \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
+ARG LOCAL_BG_REMOVAL=true
 
 # REMBG_HOME is outside /root because the app runs as non-root uids. The model is baked into
 # baked/ and linked from models/, so a volume mounted over models/ cannot hide it: the entrypoint
