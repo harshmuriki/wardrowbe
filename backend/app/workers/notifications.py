@@ -154,7 +154,7 @@ async def _has_notification(db: AsyncSession, outfit_id: UUID) -> bool:
     return result.first() is not None
 
 
-async def process_scheduled_notification(ctx: dict, schedule_id: str):
+async def process_scheduled_notification(ctx: dict, schedule_id: str, slot_date: str | None = None):
     logger.info(f"Processing scheduled notification for schedule {schedule_id}")
 
     db = get_db_session(ctx)
@@ -184,7 +184,12 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
         # Retries keep the original enqueue time, so the target date cannot move past midnight
         # between tries and only an outfit made by this job counts as an earlier try's.
         enqueued_at = ctx.get("enqueue_time") or datetime.now(UTC)
-        user_today = enqueued_at.astimezone(get_user_timezone(user)).date()
+        # Jobs queued before slot_date existed fall back to the enqueue time's local date.
+        user_today = (
+            date.fromisoformat(slot_date)
+            if slot_date
+            else enqueued_at.astimezone(get_user_timezone(user)).date()
+        )
         target_date = user_today + timedelta(days=1) if is_for_tomorrow else user_today
 
         # The outfit is committed before it is sent, so a retry must not generate a second one,
@@ -256,43 +261,65 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
 SCHEDULE_LATE_GRACE_MINUTES = 30
 
 
+def _slot_occurrence(schedule: Schedule, now_local: datetime, tz: tzinfo) -> datetime | None:
+    """The slot this check falls in, or None.
+
+    The slot may lie on the previous local day: a check that runs late shortly after midnight
+    still belongs to yesterday's late-evening slot. A minute early (the -1 below) can likewise
+    reach a slot just after midnight tomorrow.
+    """
+    slot = schedule.notification_time
+    for offset in (-1, 0, 1):
+        slot_date = now_local.date() + timedelta(days=offset)
+        wear_day = (
+            (slot_date.weekday() + 1) % 7 if schedule.notify_day_before else slot_date.weekday()
+        )
+        if schedule.day_of_week != wear_day:
+            continue
+        occurrence = datetime.combine(slot_date, slot, tzinfo=tz)
+        minutes_past = (now_local - occurrence).total_seconds() // 60
+        if -1 <= minutes_past <= SCHEDULE_LATE_GRACE_MINUTES:
+            return occurrence
+    return None
+
+
 def schedule_is_due(schedule: Schedule, now_utc: datetime, tz: tzinfo) -> bool:
-    """Whether this check should send the schedule's notification.
+    """Whether this check should send the schedule's notification."""
+    return due_slot(schedule, now_utc, tz) is not None
+
+
+def due_slot(schedule: Schedule, now_utc: datetime, tz: tzinfo) -> datetime | None:
+    """The local slot this check should send the schedule's notification for, or None.
 
     Stored times are the user's LOCAL time, so the current instant is converted to their clock;
-    ZoneInfo uses the real offset for today's date, so DST transitions are handled.
+    ZoneInfo uses the real offset for each date, so DST transitions are handled.
     """
-    now_local = now_utc.astimezone(tz)
-    local_day = now_local.weekday()
-    wear_day = (local_day + 1) % 7 if schedule.notify_day_before else local_day
-    if schedule.day_of_week != wear_day:
-        return False
-
     # This check shares the tagging worker's queue, so a long batch can run it many minutes late.
-    # A late check still sends within the grace window.
-    slot = schedule.notification_time
-    minutes_past = (now_local.hour * 60 + now_local.minute) - (slot.hour * 60 + slot.minute)
-    if not -1 <= minutes_past <= SCHEDULE_LATE_GRACE_MINUTES:
-        return False
+    # A late check still sends within the grace window, even across midnight.
+    occurrence = _slot_occurrence(schedule, now_utc.astimezone(tz), tz)
+    if occurrence is None:
+        return None
 
-    # One send per local day. Comparing dates rather than elapsed time also covers moving the
-    # time earlier after today's send, and the hour a DST fall-back repeats.
-    today = now_local.date()
-    if schedule.last_triggered_at and schedule.last_triggered_at.astimezone(tz).date() == today:
-        logger.debug(
-            f"Skipping schedule {schedule.id} - already sent today at {schedule.last_triggered_at}"
-        )
-        return False
+    # One send per slot. Comparing local dates rather than elapsed time also covers moving the
+    # time later after that day's send, and the hour a DST fall-back repeats; the second test
+    # covers a slot before midnight that was sent after it.
+    slot_date = occurrence.date()
+    sent = schedule.last_triggered_at
+    if sent and (
+        sent.astimezone(tz).date() == slot_date or sent >= occurrence - timedelta(minutes=1)
+    ):
+        logger.debug(f"Skipping schedule {schedule.id} - already sent for {occurrence} at {sent}")
+        return None
 
-    # A schedule created, switched on or retimed after today's slot had passed starts with the
+    # A schedule created, switched on or retimed after its slot had passed starts with the
     # next one, rather than the grace window sending it at once. updated_at also moves when a
-    # send is recorded, but that is on an earlier day, or today's send already skipped above.
-    slot_end = datetime.combine(today, slot, tzinfo=tz) + timedelta(minutes=1)
+    # send is recorded, but that is for an earlier slot, or this slot's send already skipped above.
+    slot_end = occurrence + timedelta(minutes=1)
     edited_at = schedule.updated_at or schedule.created_at
     if edited_at is not None and edited_at >= slot_end:
-        logger.debug(f"Skipping schedule {schedule.id} - set up after today's slot had passed")
-        return False
-    return True
+        logger.debug(f"Skipping schedule {schedule.id} - set up after its slot had passed")
+        return None
+    return occurrence
 
 
 async def check_scheduled_notifications(ctx: dict):
@@ -306,13 +333,14 @@ async def check_scheduled_notifications(ctx: dict):
         )
         schedules = list(result.scalars().all())
 
-        to_enqueue: list[Schedule] = []
+        to_enqueue: list[tuple[Schedule, datetime]] = []
         for schedule in schedules:
-            if not schedule_is_due(schedule, now_utc, get_user_timezone(schedule.user)):
+            slot = due_slot(schedule, now_utc, get_user_timezone(schedule.user))
+            if slot is None:
                 continue
 
             schedule.last_triggered_at = now_utc
-            to_enqueue.append(schedule)
+            to_enqueue.append((schedule, slot))
 
             logger.info(
                 f"Enqueuing notification job for schedule {schedule.id} "
@@ -324,11 +352,13 @@ async def check_scheduled_notifications(ctx: dict):
 
         minute_key = now_utc.strftime("%Y%m%d%H%M")
         enqueue_failures = 0
-        for schedule in to_enqueue:
+        for schedule, slot in to_enqueue:
             try:
                 await ctx["redis"].enqueue_job(
                     "process_scheduled_notification",
                     str(schedule.id),
+                    # The slot's own date: a late check after midnight still belongs to it.
+                    slot_date=slot.date().isoformat(),
                     _queue_name="arq:tagging",
                     _job_id=f"sched:{schedule.id}:{minute_key}",
                 )

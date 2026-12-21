@@ -614,6 +614,37 @@ class TestScheduleIsDue:
         for minutes in range(1, 61 + SCHEDULE_LATE_GRACE_MINUTES):
             assert not schedule_is_due(schedule, first + timedelta(minutes=minutes), tz)
 
+    def test_a_late_check_after_midnight_still_sends_the_evening_slot(self):
+        # Thursday 23:50, checked fifteen minutes late on Friday.
+        schedule = _schedule(time(23, 50), day_of_week=self.DAY, set_up_at=self._at(7, day=10))
+        assert self._due(schedule, self._at(0, 5, day=18))
+        assert not self._due(schedule, self._at(0, 21, day=18))
+
+    def test_a_slot_sent_after_midnight_is_not_sent_again(self):
+        schedule = _schedule(time(23, 50), day_of_week=self.DAY, set_up_at=self._at(7, day=10))
+        sent_at = self._at(0, 5, day=18)
+        schedule.last_triggered_at = sent_at
+        schedule.updated_at = sent_at
+        assert not self._due(schedule, self._at(0, 10, day=18))
+        # Next Thursday is a new slot.
+        assert self._due(schedule, self._at(23, 50, day=24))
+
+    def test_a_midnight_slot_checked_a_minute_early_fires_for_the_next_day(self):
+        friday = (self.DAY + 1) % 7
+        schedule = _schedule(time(0, 0), day_of_week=friday, set_up_at=self._at(7, day=10))
+        assert self._due(schedule, self._at(23, 59, day=17))
+        assert not self._due(schedule, self._at(23, 58, day=17))
+
+    def test_day_before_slot_checked_after_midnight(self):
+        # Wednesday 23:45 for Thursday's outfit, checked at 00:10 on Thursday.
+        schedule = _schedule(
+            time(23, 45),
+            day_of_week=self.DAY,
+            notify_day_before=True,
+            set_up_at=self._at(7, day=10),
+        )
+        assert self._due(schedule, self._at(0, 10, day=17))
+
     def test_day_before_uses_the_evening_date(self):
         # Fires on Wednesday evening for Thursday's outfit.
         schedule = _schedule(
