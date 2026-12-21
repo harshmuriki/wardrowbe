@@ -88,7 +88,8 @@ def _make_due_schedule(
     # after its slot has passed waits for the next one.
     set_up_at = set_up_at or now - timedelta(days=2)
     target = now + timedelta(minutes=offset_minutes)
-    day = now.weekday() if not notify_day_before else (now.weekday() + 1) % 7
+    # The slot's own weekday: near midnight a slot minutes ago or ahead is on another day.
+    day = target.weekday() if not notify_day_before else (target.weekday() + 1) % 7
     return Schedule(
         id=uuid.uuid4(),
         user_id=user.id,
@@ -101,6 +102,9 @@ def _make_due_schedule(
         created_at=set_up_at,
         updated_at=set_up_at,
     )
+
+
+DAY_BEFORE_THE_JOB = object()
 
 
 # ── check_scheduled_notifications ──
@@ -130,6 +134,7 @@ class TestCheckScheduledNotifications:
         assert call_args.args == ("process_scheduled_notification", str(schedule.id))
         assert call_args.kwargs["_queue_name"] == "arq:tagging"
         assert call_args.kwargs["_job_id"].startswith(f"sched:{schedule.id}:")
+        assert call_args.kwargs["slot_date"] == datetime.now(UTC).date().isoformat()
         await db_session.refresh(schedule)
         assert schedule.last_triggered_at is not None
 
@@ -156,8 +161,10 @@ class TestCheckScheduledNotifications:
     async def test_recently_triggered_schedule_is_skipped(
         self, db_session: AsyncSession, schedule_user: User
     ):
+        # Sent five minutes into a slot that began fifteen minutes ago.
         schedule = _make_due_schedule(
             schedule_user,
+            offset_minutes=-15,
             last_triggered_at=datetime.now(UTC) - timedelta(minutes=10),
         )
         db_session.add(schedule)
@@ -545,7 +552,9 @@ class TestProcessScheduledNotification:
         self, db_session: AsyncSession, schedule_user: User, ntfy_channel, already_notified
     ):
         schedule = _make_due_schedule(schedule_user)
-        outfit = _scheduled_outfit(schedule_user, schedule.occasion)
+        enqueued_at = datetime.now(UTC) - timedelta(minutes=5)
+        # The earlier try saved its outfit for the job's own day (the user is on UTC).
+        outfit = _scheduled_outfit(schedule_user, schedule.occasion, enqueued_at.date())
         db_session.add_all([schedule, outfit])
         await db_session.flush()
         if already_notified:
@@ -562,7 +571,7 @@ class TestProcessScheduledNotification:
         mock_rec_service = MagicMock()
         mock_rec_service.generate_recommendation = AsyncMock()
         post = _fake_post()
-        ctx = {"job_try": 2, "enqueue_time": datetime.now(UTC) - timedelta(minutes=5)}
+        ctx = {"job_try": 2, "enqueue_time": enqueued_at}
 
         with (
             _scheduled_job_patches(db_session, mock_rec_service),
@@ -580,7 +589,7 @@ class TestProcessScheduledNotification:
         [
             ({"source": OutfitSource.manual}, False),
             ({"occasion": "formal"}, False),
-            ({"scheduled_for": datetime.now(UTC).date() - timedelta(days=1)}, False),
+            ({"scheduled_for": DAY_BEFORE_THE_JOB}, False),
             ({}, True),
         ],
         ids=["manual", "other-occasion", "yesterday", "made-before-this-job"],
@@ -596,13 +605,18 @@ class TestProcessScheduledNotification:
         schedule = _make_due_schedule(schedule_user)
         other = _scheduled_outfit(schedule_user, schedule.occasion)
         for field, value in change.items():
-            setattr(other, field, value)
+            if value is not DAY_BEFORE_THE_JOB:
+                setattr(other, field, value)
         fresh = _scheduled_outfit(schedule_user, schedule.occasion)
         db_session.add_all([schedule, other])
         await db_session.commit()
         await db_session.refresh(other)
         offset = timedelta(minutes=1 if enqueued_after_outfit else -5)
         ctx = {"job_try": 2, "enqueue_time": other.created_at + offset}
+        if change.get("scheduled_for") is DAY_BEFORE_THE_JOB:
+            # Relative to the job's day, which near midnight is not the wall clock's.
+            other.scheduled_for = ctx["enqueue_time"].date() - timedelta(days=1)
+            await db_session.commit()
 
         async def generate(**_):
             db_session.add(fresh)
@@ -659,12 +673,51 @@ class TestProcessScheduledNotification:
         call = mock_rec_service.generate_recommendation.await_args
         assert call.kwargs["scheduled_date"] == expected
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("notify_day_before", "expected"),
+        [(False, date(2026, 3, 12)), (True, date(2026, 3, 13))],
+        ids=["same-day", "day-before"],
+    )
+    async def test_slot_date_wins_over_an_enqueue_after_midnight(
+        self,
+        db_session: AsyncSession,
+        schedule_user: User,
+        ntfy_channel,
+        notify_day_before,
+        expected,
+    ):
+        # Thursday 23:45 in New York, picked up by a late check at 00:10 on Friday.
+        schedule_user.timezone = "America/New_York"
+        schedule = _make_due_schedule(schedule_user, notify_day_before=notify_day_before)
+        outfit = _scheduled_outfit(schedule_user, schedule.occasion)
+        db_session.add(schedule)
+        await db_session.commit()
 
-def _scheduled_outfit(user: User, occasion: str) -> Outfit:
+        async def generate(**_):
+            db_session.add(outfit)
+            await db_session.commit()
+            return outfit
+
+        mock_rec_service = MagicMock()
+        mock_rec_service.generate_recommendation = AsyncMock(side_effect=generate)
+        ctx = {"job_try": 1, "enqueue_time": datetime(2026, 3, 13, 4, 10, tzinfo=UTC)}
+
+        with (
+            _scheduled_job_patches(db_session, mock_rec_service),
+            patch.object(httpx.AsyncClient, "post", _fake_post()),
+        ):
+            await process_scheduled_notification(ctx, str(schedule.id), slot_date="2026-03-12")
+
+        call = mock_rec_service.generate_recommendation.await_args
+        assert call.kwargs["scheduled_date"] == expected
+
+
+def _scheduled_outfit(user: User, occasion: str, scheduled_for: date | None = None) -> Outfit:
     return Outfit(
         user_id=user.id,
         occasion=occasion,
-        scheduled_for=datetime.now(UTC).date(),
+        scheduled_for=scheduled_for or datetime.now(UTC).date(),
         status=OutfitStatus.pending,
         source=OutfitSource.scheduled,
     )
