@@ -22,15 +22,15 @@ function seasonIcon(season: string, className: string): React.ReactNode {
 
 const SEASON_COLORS: Record<(typeof SEASON_VALUES)[number], string> = {
   spring:
-    'hover:border-pink-400 hover:bg-pink-50 data-[selected=true]:border-pink-500 data-[selected=true]:bg-pink-50 data-[selected=true]:text-pink-700',
+    'hover:border-primary/50 hover:bg-primary/5 data-[selected=true]:border-primary data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary',
   summer:
-    'hover:border-amber-400 hover:bg-amber-50 data-[selected=true]:border-amber-500 data-[selected=true]:bg-amber-50 data-[selected=true]:text-amber-700',
+    'hover:border-primary/50 hover:bg-primary/5 data-[selected=true]:border-primary data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary',
   fall:
-    'hover:border-orange-400 hover:bg-orange-50 data-[selected=true]:border-orange-500 data-[selected=true]:bg-orange-50 data-[selected=true]:text-orange-700',
+    'hover:border-primary/50 hover:bg-primary/5 data-[selected=true]:border-primary data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary',
   winter:
-    'hover:border-sky-400 hover:bg-sky-50 data-[selected=true]:border-sky-500 data-[selected=true]:bg-sky-50 data-[selected=true]:text-sky-700',
+    'hover:border-primary/50 hover:bg-primary/5 data-[selected=true]:border-primary data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary',
   'all-season':
-    'hover:border-zinc-400 hover:bg-zinc-50 data-[selected=true]:border-zinc-500 data-[selected=true]:bg-zinc-50 data-[selected=true]:text-zinc-700',
+    'hover:border-primary/50 hover:bg-primary/5 data-[selected=true]:border-primary data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary',
 };
 
 interface SeasonChipsProps {

@@ -479,7 +479,7 @@ export default function StudioEditorPage() {
           left, the actions, cancel included, at their normal size on the right. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="rule-accent text-3xl">
             {isEditMode ? t('new.editOutfit') : t('new.studio')}
           </h1>
           {/* Always one line of text, like the wardrobe's item count: what is missing to
