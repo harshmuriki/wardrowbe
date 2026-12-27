@@ -349,6 +349,40 @@
   "neverSuggested": "Önerilmiyor",
   "pageSize": "Sayfa başına {count}",
   "search": "Parça ara...",
+  "searchBox": {
+    "correction": "{from} → {to}",
+    "correctionTitle": "“{from}” yerine “{to}” arandı. Tam olarak yazdığınızı aramak için kaldırın.",
+    "excludedChip": "Hariç: {value}",
+    "facetChip": "{facet}: {value}",
+    "facets": {
+      "color": "Renk",
+      "fit": "Kalıp",
+      "formality": "Resmiyet",
+      "material": "Malzeme",
+      "occasion": "Etkinlik",
+      "pattern": "Desen",
+      "season": "Mevsim",
+      "style": "Stil",
+      "subtype": "Ayrıntı",
+      "type": "Tür"
+    },
+    "keywords": {
+      "favorite": "Favoriler",
+      "needs_wash": "Yıkanmalı",
+      "never_worn": "Hiç giyilmemiş",
+      "worn_recently": "Son zamanlarda giyilmiş"
+    },
+    "kinds": {
+      "brand": "Marka",
+      "name": "Parça"
+    },
+    "label": "Gardırobunda ara",
+    "phraseChip": "Tam: “{value}”",
+    "relaxed": "Tam eşleşme yok; yakın eşleşmeler gösteriliyor.",
+    "remove": "{label} kaldır",
+    "suggestions": "Arama önerileri",
+    "textChip": "Metin: {value}"
+  },
   "sort": {
     "leastRecentlyWorn": "En uzun süredir giyilmeyen",
     "leastWorn": "En az giyilen",
@@ -357,7 +391,8 @@
     "nameZA": "Ad Z–A",
     "newestFirst": "En yeni",
     "oldestFirst": "En eski",
-    "recentlyWorn": "Son giyilen"
+    "recentlyWorn": "Son giyilen",
+    "relevance": "En iyi eşleşme"
   },
   "splitPhoto": {
     "addBox": "Kutu ekle",
@@ -379,11 +414,14 @@
     "photoAlt": "Bölünecek fotoğraf",
     "removeBox": "{number}. kıyafeti kaldır",
     "retry": "Tekrar dene",
-    "title": "Fotoğrafı böl"
+    "title": "Fotoğrafı böl",
+    "detect": "Kıyafetleri algıla",
+    "detectPrompt": "Yapay zekânın her kıyafeti bulmasına izin verin ya da her biri için kendiniz bir kutu ekleyin."
   },
   "title": "Gardırobum",
   "uploadQueue": {
     "remaining": "{count, plural, one {Arka planda # fotoğraf yükleniyor} other {Arka planda # fotoğraf yükleniyor}}",
+    "progress": "{total} dosyadan {uploaded} tanesi yüklendi",
     "keepTabOpen": "Bu bitene kadar sekmeyi açık tut",
     "cancel": "Tümünü iptal et",
     "storageNotPersisted": "Bu bitmeden sayfadan ayrılırsan tarayıcın sıradaki fotoğrafları silebilir",
@@ -406,5 +444,7 @@
     "daysAgo": "{days} gün önce giyildi",
     "today": "Bugün giyildi",
     "yesterday": "Dün giyildi"
-  }
+  },
+  "itemCountFiltered": "{count, plural, one {Filtrelerinize uyan # parça} other {Filtrelerinize uyan # parça}}",
+  "typeWithCount": "{type} ({count})"
 }

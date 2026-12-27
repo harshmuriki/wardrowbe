@@ -83,7 +83,12 @@
     "logWear": "Giydim",
     "wearLogged": "Giyim kaydedildi",
     "photoAlt": "{title} fotoğrafı",
-    "photos": "Fotoğraflar"
+    "photos": "Fotoğraflar",
+    "notFound": "Bu kombin bulunamadı. Silinmiş olabilir.",
+    "loadError": "Bu kombin yüklenemedi.",
+    "pendingPrompt": "Bu öneri yanıtınızı bekliyor.",
+    "accept": "Kabul et",
+    "dismiss": "Kapat"
   },
   "details": {
     "addedItems": "Yapay zekâdan {count, plural, one {# parça} other {# parça}} eklendi",

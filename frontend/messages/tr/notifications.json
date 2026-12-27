@@ -48,14 +48,17 @@
       "email": "E-posta",
       "expo_push": "Mobil Uygulama Bildirimi",
       "mattermost": "Mattermost",
-      "ntfy": "ntfy Anlık Bildirimleri"
+      "ntfy": "ntfy Anlık Bildirimleri",
+      "web_push": "Bu uygulama (Web Push)"
     },
     "validation": {
       "emailRequired": "E-posta adresi gerekli",
       "topicRequired": "ntfy için konu gerekli",
       "webhookRequired": "Mattermost için webhook adresi gerekli"
     },
-    "webhookConfigured": "Webhook ayarlandı"
+    "webhookConfigured": "Webhook ayarlandı",
+    "webAppRegistered": "Yüklü uygulamadan kaydedildi",
+    "enableChannel": "{channel} bildirimlerini etkinleştir"
   },
   "days": {
     "friday": "Cuma",
@@ -94,9 +97,25 @@
     "timeLabel": "Saat",
     "title": "Gönderim Planı",
     "willNotifyDayBefore": "Bir gün önce bildirilecek",
-    "willNotifySameDay": "Aynı gün bildirilecek"
+    "willNotifySameDay": "Aynı gün bildirilecek",
+    "enableSchedule": "{day} programını etkinleştir"
   },
   "subtitle": "Kombin önerilerini nasıl ve ne zaman alacağını ayarla",
   "title": "Bildirimler",
-  "updateFailed": "Güncellenemedi"
+  "updateFailed": "Güncellenemedi",
+  "device": {
+    "title": "Bu cihazdaki bildirimler",
+    "description": "Kombin önerilerinizi bu uygulamadan bildirim olarak alın. Bir bildirime dokunmak kombini açar.",
+    "turnOn": "Bildirimleri aç",
+    "turnOff": "Kapat",
+    "onHere": "Açık",
+    "notThisBrowser": "Bildirimler açık, ancak bu tarayıcı için değil. Bu cihazda kullanmak için açın.",
+    "needsHomeScreen": "iPhone ve iPad'de bildirimleri açmak için Wardrowbe'u Ana Ekranınıza ekleyin (Paylaş, ardından Ana Ekrana Ekle) ve oradan açın.",
+    "unsupported": "Bu tarayıcı bildirimleri desteklemiyor.",
+    "blocked": "Bu uygulama için bildirimler engellendi. Cihazınızın ayarlarından izin verin ve tekrar deneyin.",
+    "enabled": "Bu cihaz için bildirimler açık",
+    "disabled": "Bu cihaz için bildirimler kapalı",
+    "enableFailed": "Bildirimler açılamadı",
+    "disableFailed": "Bildirimler kapatılamadı"
+  }
 }

@@ -97,6 +97,12 @@
     "inviteSent": "Davet gönderildi!",
     "joined": "Aileye katıldın!",
     "nameUpdateFailed": "Aile adı güncellenemedi",
-    "nameUpdated": "Aile adı güncellendi"
+    "nameUpdated": "Aile adı güncellendi",
+    "copyFailed": "Kod kopyalanamadı. Kodu seçip elle kopyalayın."
+  },
+  "regenerateConfirm": {
+    "title": "Yeni bir davet kodu oluşturulsun mu?",
+    "description": "Mevcut kod hemen çalışmayı bırakacak. Koda sahip olup henüz katılmamış herkesin yeni koda ihtiyacı olacak.",
+    "confirm": "Yeni kod oluştur"
   }
 }

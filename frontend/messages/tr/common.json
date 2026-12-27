@@ -78,5 +78,6 @@
   "wornDate": {
     "future": "Bugünü ya da daha önceki bir tarihi seç.",
     "label": "Giyildiği tarih"
-  }
+  },
+  "notificationsRegion": "Bildirimler"
 }

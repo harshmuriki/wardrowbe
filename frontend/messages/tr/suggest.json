@@ -1,4 +1,6 @@
 {
+  "acceptError": "Bu görünüm kaydedilemedi. Lütfen tekrar deneyin.",
+  "acceptedToast": "Görünüm kaydedildi. Kombininizin tadını çıkarın!",
   "baseItem": {
     "all": "Tümü",
     "basePiece": "Ana parça",

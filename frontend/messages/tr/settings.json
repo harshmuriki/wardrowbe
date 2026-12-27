@@ -103,6 +103,10 @@
     "title": "Konum",
     "useMyLocation": "Konumumu Kullan"
   },
+  "preferencesReset": "Tercihler varsayılanlara sıfırlandı",
+  "preferencesResetError": "Tercihler sıfırlanamadı",
+  "preferencesSaveError": "Tercihler kaydedilemedi",
+  "preferencesSaved": "Tercihler kaydedildi",
   "recommendations": {
     "avoidRepeatDays": "Tekrar Önerme Aralığı (gün)",
     "defaultOccasion": "Varsayılan Ortam",

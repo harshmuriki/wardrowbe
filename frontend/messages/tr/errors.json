@@ -147,5 +147,9 @@
     "title": "Bu sayfa yüklenemedi"
   },
   "WASH_DATE_IN_FUTURE": "Yıkama tarihi bugünden sonra olamaz.",
-  "WORN_DATE_IN_FUTURE": "Giyim tarihi bugünden sonra olamaz."
+  "WORN_DATE_IN_FUTURE": "Giyim tarihi bugünden sonra olamaz.",
+  "WEB_PUSH_ENDPOINT_INVALID": "Bu tarayıcı geçersiz bir bildirim aboneliği gönderdi. Lütfen bildirimleri yeniden açmayı deneyin.",
+  "WEB_PUSH_KEYS_INVALID": "Bu tarayıcının bildirim aboneliği eksik. Lütfen bildirimleri yeniden açmayı deneyin.",
+  "WEB_PUSH_NOT_CONFIGURED": "Bu uygulamaya bildirimler sunucuda henüz ayarlanmadı. Yöneticinizden VAPID anahtarlarını eklemesini isteyin.",
+  "WEB_PUSH_SERVICE_UNSUPPORTED": "Bu tarayıcının anlık bildirim hizmeti ({host}) desteklenmiyor. Bildirimler için farklı bir tarayıcı deneyin."
 }

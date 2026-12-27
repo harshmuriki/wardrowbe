@@ -59,9 +59,15 @@
   },
   "weeklySummary": {
     "accepted": "kabul edildi",
+    "acceptedRate": "%{rate} kabul edildi",
     "avgRatingValue": "Ort. puan: {rating}/5",
     "outfits": "kombin",
-    "title": "Bu Hafta"
+    "title": "Bu Hafta",
+    "trendDown": "Geçen haftadan {count} daha az",
+    "trendFlat": "Geçen haftayla aynı",
+    "trendLabel": "Son {count} haftada haftalık kombin sayısı",
+    "trendUp": "Geçen haftadan {count} daha fazla"
   },
-  "welcomeBack": "Tekrar hoş geldin, {name}"
+  "welcomeBack": "Tekrar hoş geldin, {name}",
+  "welcome": "Hoş geldin, {name}"
 }
