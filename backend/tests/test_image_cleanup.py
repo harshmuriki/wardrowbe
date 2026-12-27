@@ -40,7 +40,7 @@ def stub_ai(monkeypatch):
         def __init__(self, *args, **kwargs):
             pass
 
-        async def analyze_image(self, path, locale="en"):
+        async def analyze_image(self, path, locale="en", extra_image_paths=()):
             analyzed.append(Path(path))
             return ClothingTags(type="shirt", primary_color="blue", colors=["blue"], confidence=0.9)
 

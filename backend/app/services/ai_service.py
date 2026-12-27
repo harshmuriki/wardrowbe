@@ -961,7 +961,9 @@ class AIService:
             logger.info(f"Trying text generation via {endpoint.name}")
 
             token_limit_param = (
-                "max_completion_tokens" if uses_reasoning_parameters(endpoint.text_model) else "max_tokens"
+                "max_completion_tokens"
+                if uses_reasoning_parameters(endpoint.text_model)
+                else "max_tokens"
             )
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
@@ -975,7 +977,11 @@ class AIService:
                             "messages": messages,
                             "stream": False,
                             # Reasoning models (GPT-5 family and the like) reject a custom temperature.
-                            **({} if uses_reasoning_parameters(endpoint.text_model) else {"temperature": 0.4}),
+                            **(
+                                {}
+                                if uses_reasoning_parameters(endpoint.text_model)
+                                else {"temperature": 0.4}
+                            ),
                             token_limit_param: self.settings.ai_max_tokens,
                         }
                         if use_reasoning_effort and current_reasoning_effort:

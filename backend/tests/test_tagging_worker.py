@@ -203,7 +203,7 @@ def photos_sent(monkeypatch):
             return ClothingTags(type="shirt", primary_color="navy")
 
     monkeypatch.setattr(tagging, "AIService", _RecordingAI)
-    monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+    monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc, _elapsed=0.0: 30)
     return seen
 
 
