@@ -65,3 +65,6 @@ testing/
 .playwright-mcp
 *.review.yml
 *-test.yml
+
+# Local copy of real wardrobe items for the dev stack (scripts/dev.sh); personal photos
+backend/.dev-import/

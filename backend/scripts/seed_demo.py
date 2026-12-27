@@ -13,6 +13,7 @@ production database.
 """
 
 import asyncio
+import json
 import random
 import re
 import shutil
@@ -374,9 +375,9 @@ ITEMS = [
     ),
 ]
 
-TOPS = {"t-shirt", "shirt", "polo", "sweater", "hoodie"}
-BOTTOMS = {"jeans", "pants", "shorts"}
-OUTER = {"jacket", "coat", "blazer"}
+TOPS = {"t-shirt", "shirt", "polo", "sweater", "hoodie", "sweatshirt", "top", "blouse"}
+BOTTOMS = {"jeans", "pants", "shorts", "skirt"}
+OUTER = {"jacket", "coat", "blazer", "cardigan"}
 FEET = {"sneakers", "boots", "shoes"}
 OCCASIONS = ["casual", "office", "weekend", "date", "dinner", "brunch", "travel"]
 # Outfits created per week, oldest first; the last entry is the current week.
@@ -423,6 +424,31 @@ def _shape(kind: str) -> list[tuple[int, int]]:
     if kind in FEET:
         return [(110, 330), (300, 300), (420, 360), (500, 380), (510, 440), (100, 440)]
     return [(180, 150), (420, 150), (440, 450), (160, 450)]  # scarf and the like
+
+
+# Optional copy of real wardrobe items (items.json + images/), made by hand from another install
+# and gitignored. When present they replace the generated clothes; generated items of other
+# kinds (shoes, say) stay so outfits stay complete.
+IMPORT_DIR = Path(__file__).parent.parent / ".dev-import"
+IMPORT_FIELDS = (
+    "type", "subtype", "name", "brand", "colors", "primary_color", "pattern", "material",
+    "style", "formality", "season", "tags", "favorite", "ai_description", "wash_interval",
+)  # fmt: skip
+
+
+def _load_imported() -> list[dict]:
+    manifest = IMPORT_DIR / "items.json"
+    if not manifest.exists():
+        return []
+    rows = json.loads(manifest.read_text())
+    return [r for r in rows if (IMPORT_DIR / "images" / Path(r["image"]).name).exists()]
+
+
+def _family(kind: str) -> str:
+    for name, kinds in (("top", TOPS), ("bottom", BOTTOMS), ("outer", OUTER), ("feet", FEET)):
+        if kind in kinds:
+            return name
+    return kind
 
 
 def _garment_png(kind: str, color: str, accent: str | None, pattern: str) -> bytes:
@@ -494,7 +520,29 @@ async def seed() -> None:
             )
         )
 
+        imported = _load_imported()
+        covered = {_family(r["type"]) for r in imported}
         items: list[ClothingItem] = []
+        for i, row in enumerate(imported):
+            data = (IMPORT_DIR / "images" / Path(row["image"]).name).read_bytes()
+            paths = await images.process_and_store(user.id, data, Path(row["image"]).name)
+            item = ClothingItem(
+                user_id=user.id,
+                **{f: row[f] for f in IMPORT_FIELDS if row.get(f) is not None},
+                image_path=paths["image_path"],
+                medium_path=paths.get("medium_path"),
+                thumbnail_path=paths.get("thumbnail_path"),
+                image_hash=paths.get("image_hash"),
+                status=ItemStatus.ready,
+                tagging_status=TaggingStatus.tagged,
+                tagged_by=TaggedBy.manual,
+                tagged_at=now,
+                ai_processed=False,
+                created_at=now - timedelta(days=90 - i),
+            )
+            db.add(item)
+            items.append(item)
+
         for i, (
             kind,
             sub,
@@ -508,6 +556,8 @@ async def seed() -> None:
             seasons,
             fav,
         ) in enumerate(ITEMS):
+            if _family(kind) in covered:
+                continue
             png = _garment_png(kind, color, extra[0] if extra else None, pattern)
             paths = await images.process_and_store(user.id, png, f"{kind}.png")
             item = ClothingItem(
@@ -636,7 +686,10 @@ async def seed() -> None:
 
         await db.commit()
         total = sum(WEEKLY_OUTFITS) + 2
-        print(f"Seeded {DEMO_EMAIL}: {len(items)} items, {total} outfits over {weeks} weeks.")
+        print(
+            f"Seeded {DEMO_EMAIL}: {len(items)} items ({len(imported)} imported), "
+            f"{total} outfits over {weeks} weeks."
+        )
 
 
 if __name__ == "__main__":
