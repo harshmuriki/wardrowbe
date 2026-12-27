@@ -39,7 +39,6 @@ from app.services.notification_providers import (
     send_via_channel,
 )
 from app.services.notification_service import NotificationDispatcher
-from app.workers.notifications import wash_reminder_message
 
 BAD_EMAIL_ERROR = "Value error, An email address cannot have two periods in a row."
 
@@ -294,7 +293,6 @@ class TestNotificationDefaults:
 SETTINGS_READERS = (
     "app.services.notification_service",
     "app.services.notification_providers",
-    "app.workers.notifications",
 )
 
 
@@ -310,11 +308,6 @@ def _outfit_email() -> EmailMessage:
     )
     user = SimpleNamespace(display_name="Sam", timezone="UTC")
     message = NotificationDispatcher(None)._build_outfit_message(outfit, user)
-    return build_notification_email("to@example.com", message)
-
-
-def _wash_email() -> EmailMessage:
-    message = wash_reminder_message([ClothingItem(type="shirt", name="Blue Shirt")])
     return build_notification_email("to@example.com", message)
 
 
@@ -339,10 +332,9 @@ class TestAppLinks:
         ("build", "link"),
         [
             (_outfit_email, "https://x.com/dashboard/history"),
-            (_wash_email, "https://x.com/dashboard/wardrobe"),
             (_invite_email, "https://x.com/invite?token=tok"),
         ],
-        ids=["outfit", "laundry", "invite"],
+        ids=["outfit", "invite"],
     )
     def test_emails_link_a_trailing_slash_app_url_with_one_slash(self, monkeypatch, build, link):
         settings = Settings(_env_file=None, app_url="https://x.com/")
@@ -762,10 +754,22 @@ class TestMattermostEscaping:
                 f"**Pair {ESCAPED_NAME}**\n\n- {ESCAPED_NAME}\n\n_Tip: {ESCAPED_NAME}_",
             ),
             (
-                lambda: wash_reminder_message([ClothingItem(type="shirt", name=HOSTILE_NAME)]),
-                "",
-                "Laundry Reminder",
-                f"1 item needs washing: {ESCAPED_NAME}",
+                lambda: NotificationDispatcher(None)._build_outfit_message(
+                    SimpleNamespace(
+                        id=uuid4(),
+                        scheduled_for=None,
+                        weather_data=None,
+                        occasion="casual",
+                        reasoning=None,
+                        ai_raw_response=None,
+                        style_notes=None,
+                    ),
+                    SimpleNamespace(display_name="Sam", timezone="UTC"),
+                    [ClothingItem(type="shirt", name=HOSTILE_NAME)],
+                ),
+                "Good morning, Sam! Here's your outfit suggestion for today:",
+                "Today's Outfit: Casual",
+                f"Laundry: 1 item needs washing: {ESCAPED_NAME}",
             ),
             (
                 lambda: NotificationMessage(

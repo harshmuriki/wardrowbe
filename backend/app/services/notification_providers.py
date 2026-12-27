@@ -106,6 +106,9 @@ class NotificationMessage:
     lead: str | None = None
     highlights: list[str] = field(default_factory=list)
     tip: str | None = None
+    # One line naming what needs washing, carried on the scheduled outfit message instead of a
+    # separate reminder.
+    laundry: str | None = None
 
     @property
     def full_heading(self) -> str:
@@ -113,7 +116,7 @@ class NotificationMessage:
 
     @property
     def has_sections(self) -> bool:
-        return bool(self.lead or self.highlights or self.tip)
+        return bool(self.lead or self.highlights or self.tip or self.laundry)
 
 
 def _header_value(value: str) -> str:
@@ -281,6 +284,8 @@ def _mattermost_text(message: NotificationMessage) -> str:
         parts.append("\n".join(f"- {_mattermost_escape(h)}" for h in message.highlights))
     if message.tip:
         parts.append(f"_Tip: {_mattermost_escape(message.tip)}_")
+    if message.laundry:
+        parts.append(f"Laundry: {_mattermost_escape(message.laundry)}")
     return "\n\n".join(parts)
 
 
@@ -896,12 +901,16 @@ def _email_highlights_html(highlights: list[str]) -> str:
 
 
 def _email_tip_html(tip: str | None) -> str:
-    if not tip:
+    return _email_note_html("Tip", tip)
+
+
+def _email_note_html(label: str, text: str | None) -> str:
+    if not text:
         return ""
     return f"""
     <div style="background: #F3F4F6; border-radius: 8px; padding: 12px; margin: 15px 0; border: 1px solid #E5E7EB;">
         <p style="color: #4B5563; margin: 0;">
-            <strong style="color: #1F2937;">Tip:</strong> {html.escape(tip, quote=False)}
+            <strong style="color: #1F2937;">{label}:</strong> {html.escape(text, quote=False)}
         </p>
     </div>
     """
@@ -929,6 +938,8 @@ def _email_text(message: NotificationMessage) -> str:
         parts.append("\n".join(f"- {h}" for h in message.highlights))
     if message.tip:
         parts.append(f"Tip: {message.tip}")
+    if message.laundry:
+        parts.append(f"Laundry: {message.laundry}")
     if message.url:
         parts.append(f"{message.url_label}: {message.url}")
     return "\n\n".join(parts)
@@ -967,6 +978,8 @@ def build_notification_email(to: str, message: NotificationMessage) -> EmailMess
     </div>
 
     {_email_tip_html(message.tip)}
+
+    {_email_note_html("Laundry", message.laundry)}
 
     {_email_cta_html(message)}
 

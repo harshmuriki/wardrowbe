@@ -13,23 +13,20 @@ from arq import Retry
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import Settings
 from app.models.item import ClothingItem
 from app.models.notification import Notification, NotificationSettings, NotificationStatus
 from app.models.outfit import Outfit, OutfitSource, OutfitStatus
 from app.models.schedule import Schedule
 from app.models.user import User
 from app.services.notification_providers import EXPO_PUSH_URL
-from app.services.notification_service import NotificationDispatcher
+from app.services.notification_service import NotificationDispatcher, laundry_summary
 from app.services.recommendation_service import AIRecommendationError, InsufficientWardrobeError
 from app.utils import redis_lock
 from app.utils.errors import CodedValueError
 from app.workers.notifications import (
-    _check_wash_reminders_inner,
     check_scheduled_notifications,
     process_scheduled_notification,
     retry_failed_notifications,
-    wash_reminder_message,
 )
 from app.workers.worker import WorkerSettings
 
@@ -738,10 +735,11 @@ def _shirts(count: int) -> list[ClothingItem]:
     return [ClothingItem(type="shirt", name=f"Shirt {n}") for n in range(1, count + 1)]
 
 
-class TestWashReminderMessage:
+class TestLaundrySummary:
     @pytest.mark.parametrize(
-        ("items", "body"),
+        ("items", "text"),
         [
+            ([], None),
             (_shirts(1), "1 item needs washing: Shirt 1"),
             (_shirts(3), "3 items need washing: Shirt 1, Shirt 2, Shirt 3"),
             (
@@ -750,21 +748,97 @@ class TestWashReminderMessage:
             ),
             ([ClothingItem(type="jeans")], "1 item needs washing: jeans"),
         ],
-        ids=["singular", "plural", "summarised", "unnamed"],
+        ids=["none", "singular", "plural", "summarised", "unnamed"],
     )
-    def test_body_lists_the_items(self, items, body):
-        assert wash_reminder_message(items).body == body
+    def test_names_the_items(self, items, text):
+        assert laundry_summary(items) == text
 
-    def test_links_to_the_wardrobe(self, monkeypatch):
-        settings = Settings(_env_file=None, app_url="https://x.com")
-        monkeypatch.setattr("app.workers.notifications.get_settings", lambda: settings)
 
-        message = wash_reminder_message(_shirts(1))
+class TestLaundryOnTheScheduledOutfit:
+    """Laundry rides on the scheduled (morning) outfit message; there is no separate reminder."""
 
-        assert message.title == "Laundry Reminder"
-        assert message.url == "https://x.com/dashboard/wardrobe"
-        assert message.url_label == "View Wardrobe"
-        assert message.data == {"screen": "wardrobe"}
+    async def _outfit(self, db: AsyncSession, user: User, source: OutfitSource) -> Outfit:
+        outfit = Outfit(
+            user_id=user.id, occasion="casual", status=OutfitStatus.pending, source=source
+        )
+        db.add(outfit)
+        await db.commit()
+        return outfit
+
+    async def _item(self, db: AsyncSession, user: User, name: str, **fields) -> None:
+        db.add(
+            ClothingItem(
+                user_id=user.id, image_path=f"i/{name}.jpg", type="shirt", name=name, **fields
+            )
+        )
+        await db.commit()
+
+    @pytest.mark.asyncio
+    async def test_lists_only_the_users_unarchived_items_that_need_washing(
+        self, db_session: AsyncSession, schedule_user: User
+    ):
+        other = User(
+            external_id=f"other-{uuid.uuid4()}",
+            email=f"o-{uuid.uuid4()}@example.com",
+            display_name="Other",
+        )
+        db_session.add(other)
+        await db_session.commit()
+        await self._item(db_session, schedule_user, "Dirty tee", needs_wash=True)
+        await self._item(db_session, schedule_user, "Clean tee", needs_wash=False)
+        await self._item(
+            db_session, schedule_user, "Archived tee", needs_wash=True, is_archived=True
+        )
+        await self._item(db_session, other, "Someone else's tee", needs_wash=True)
+        outfit = await self._outfit(db_session, schedule_user, OutfitSource.scheduled)
+
+        laundry = await NotificationDispatcher(db_session)._laundry_for(outfit)
+
+        assert [i.name for i in laundry] == ["Dirty tee"]
+
+    @pytest.mark.asyncio
+    async def test_on_demand_outfits_carry_no_laundry(
+        self, db_session: AsyncSession, schedule_user: User
+    ):
+        await self._item(db_session, schedule_user, "Dirty tee", needs_wash=True)
+        outfit = await self._outfit(db_session, schedule_user, OutfitSource.on_demand)
+
+        assert await NotificationDispatcher(db_session)._laundry_for(outfit) == []
+
+    def test_message_carries_the_laundry_line(self):
+        outfit = Outfit(
+            id=uuid.uuid4(),
+            occasion="casual",
+            reasoning="Layers today.",
+            style_notes=None,
+            ai_raw_response=None,
+            weather_data=None,
+            scheduled_for=None,
+        )
+        user = User(display_name="Sam", timezone="UTC")
+
+        message = NotificationDispatcher(None)._build_outfit_message(outfit, user, _shirts(2))
+
+        assert message.laundry == "2 items need washing: Shirt 1, Shirt 2"
+        assert message.body.endswith("Laundry: 2 items need washing: Shirt 1, Shirt 2")
+        assert message.short_body.endswith("Laundry: 2 items need washing: Shirt 1, Shirt 2")
+
+    def test_message_without_laundry_has_no_line(self):
+        outfit = Outfit(
+            id=uuid.uuid4(),
+            occasion="casual",
+            reasoning="Layers today.",
+            style_notes=None,
+            ai_raw_response=None,
+            weather_data=None,
+            scheduled_for=None,
+        )
+        message = NotificationDispatcher(None)._build_outfit_message(
+            outfit, User(display_name="Sam", timezone="UTC"), []
+        )
+
+        assert message.laundry is None
+        assert "Laundry" not in message.body
 
 
 def _http_response(url: str, status_code: int = 200) -> httpx.Response:
@@ -785,198 +859,6 @@ def _fake_post(failures: dict[str, int] | None = None) -> AsyncMock:
 
 def _posts_to(post: AsyncMock, urls: set[str]) -> list:
     return [c for c in post.call_args_list if c.args[0] in urls]
-
-
-class TestWashReminderChannels:
-    @pytest_asyncio.fixture
-    async def dirty_user(self, db_session: AsyncSession, schedule_user: User) -> User:
-        db_session.add(
-            ClothingItem(
-                user_id=schedule_user.id,
-                image_path="items/jeans.jpg",
-                type="jeans",
-                name="Black Jeans",
-                needs_wash=True,
-            )
-        )
-        await db_session.commit()
-        return schedule_user
-
-    async def _add_channel(
-        self, db_session: AsyncSession, user: User, channel: str, config: dict, priority: int
-    ) -> None:
-        db_session.add(
-            NotificationSettings(
-                user_id=user.id,
-                channel=channel,
-                enabled=True,
-                priority=priority,
-                config=config,
-            )
-        )
-        await db_session.commit()
-
-    async def _run(self, db_session: AsyncSession, post: AsyncMock) -> None:
-        with (
-            patch("app.workers.notifications.get_db_session", return_value=db_session),
-            patch.object(db_session, "close", new_callable=AsyncMock),
-            patch.object(httpx.AsyncClient, "post", post),
-        ):
-            await _check_wash_reminders_inner({})
-
-    async def _reminders(self, db_session: AsyncSession, user: User) -> list[Notification]:
-        result = await db_session.execute(
-            select(Notification).where(
-                Notification.user_id == user.id,
-                Notification.payload["type"].astext == "wash_reminder",
-            )
-        )
-        return list(result.scalars().all())
-
-    @pytest.mark.asyncio
-    async def test_bad_stored_timezone_still_gets_reminder(
-        self, db_session: AsyncSession, dirty_user: User
-    ):
-        dirty_user.timezone = "Mars/Olympus_Mons"
-        await db_session.commit()
-        topic = f"laundry-{uuid.uuid4().hex[:12]}"
-        await self._add_channel(
-            db_session, dirty_user, "ntfy", {"server": "https://ntfy.sh", "topic": topic}, 1
-        )
-
-        await self._run(db_session, _fake_post())
-
-        [reminder] = await self._reminders(db_session, dirty_user)
-        assert reminder.status == NotificationStatus.sent
-
-    @pytest.mark.parametrize(
-        ("channel", "config", "url"),
-        [
-            (
-                "mattermost",
-                {"webhook_url": "https://chat.example.com/hooks/{key}"},
-                "https://chat.example.com/hooks/{key}",
-            ),
-            (
-                "ntfy",
-                {"server": "https://ntfy.example.com", "topic": "laundry-{key}"},
-                "https://ntfy.example.com/laundry-{key}",
-            ),
-            ("expo_push", {"push_token": "ExponentPushToken[{key}]"}, EXPO_PUSH_URL),
-        ],
-    )
-    @pytest.mark.asyncio
-    async def test_single_channel_user_gets_reminder_on_the_stored_target(
-        self, db_session: AsyncSession, dirty_user: User, channel, config, url
-    ):
-        # Earlier tests leave dirty items behind, so a unique key picks out this user's send.
-        key = uuid.uuid4().hex
-        stored = {name: value.format(key=key) for name, value in config.items()}
-        await self._add_channel(db_session, dirty_user, channel, stored, 1)
-        post = _fake_post()
-
-        await self._run(db_session, post)
-
-        [call] = [c for c in post.call_args_list if key in str(c)]
-        assert call.args[0] == url.format(key=key)
-        assert "Black Jeans" in str(call.kwargs)
-        [reminder] = await self._reminders(db_session, dirty_user)
-        assert reminder.channel == channel
-        assert reminder.status == NotificationStatus.sent
-
-    @pytest.mark.asyncio
-    async def test_tries_channels_in_priority_order_until_one_succeeds(
-        self, db_session: AsyncSession, dirty_user: User
-    ):
-        topic = f"laundry-{uuid.uuid4().hex[:12]}"
-        ntfy_url = f"https://ntfy.example.com/{topic}"
-        webhook = f"https://chat.example.com/hooks/{uuid.uuid4().hex}"
-        token = f"ExponentPushToken[{uuid.uuid4().hex}]"
-        await self._add_channel(db_session, dirty_user, "expo_push", {"push_token": token}, 3)
-        await self._add_channel(
-            db_session,
-            dirty_user,
-            "ntfy",
-            {"server": "https://ntfy.example.com", "topic": topic},
-            2,
-        )
-        await self._add_channel(db_session, dirty_user, "mattermost", {"webhook_url": webhook}, 1)
-        post = _fake_post({webhook: 500})
-
-        await self._run(db_session, post)
-
-        calls = _posts_to(post, {webhook, ntfy_url})
-        assert [c.args[0] for c in calls] == [webhook, ntfy_url]
-        assert not [c for c in _posts_to(post, {EXPO_PUSH_URL}) if c.kwargs["json"]["to"] == token]
-        rows = {
-            (r.channel, r.status, r.error_message, r.sent_at is not None)
-            for r in await self._reminders(db_session, dirty_user)
-        }
-        assert rows == {
-            ("mattermost", NotificationStatus.failed, "HTTP 500: boom", False),
-            ("ntfy", NotificationStatus.sent, None, True),
-        }
-
-    @pytest.mark.asyncio
-    async def test_broken_channel_is_logged_and_next_channel_still_tried(
-        self, db_session: AsyncSession, dirty_user: User, caplog
-    ):
-        webhook = f"https://chat.example.com/hooks/{uuid.uuid4().hex}"
-        await self._add_channel(db_session, dirty_user, "ntfy", {"server": "https://x.com"}, 1)
-        await self._add_channel(db_session, dirty_user, "mattermost", {"webhook_url": webhook}, 2)
-        post = _fake_post()
-
-        await self._run(db_session, post)
-
-        assert len(_posts_to(post, {webhook})) == 1
-        broken = [
-            r for r in caplog.records if "ntfy" in r.getMessage() and r.levelname == "WARNING"
-        ]
-        assert broken
-        rows = {
-            (r.channel, r.status, r.error_message)
-            for r in await self._reminders(db_session, dirty_user)
-        }
-        assert rows == {
-            ("ntfy", NotificationStatus.failed, "Field required"),
-            ("mattermost", NotificationStatus.sent, None),
-        }
-
-    @pytest.mark.asyncio
-    async def test_all_channels_failing_records_each_error_and_retries_next_run(
-        self, db_session: AsyncSession, dirty_user: User
-    ):
-        topic = f"laundry-{uuid.uuid4().hex[:12]}"
-        ntfy_url = f"https://ntfy.example.com/{topic}"
-        webhook = f"https://chat.example.com/hooks/{uuid.uuid4().hex}"
-        await self._add_channel(db_session, dirty_user, "mattermost", {"webhook_url": webhook}, 1)
-        await self._add_channel(
-            db_session,
-            dirty_user,
-            "ntfy",
-            {"server": "https://ntfy.example.com", "topic": topic},
-            2,
-        )
-
-        await self._run(db_session, _fake_post({webhook: 500, ntfy_url: 503}))
-
-        failed = {
-            (r.channel, r.status, r.error_message, r.sent_at)
-            for r in await self._reminders(db_session, dirty_user)
-        }
-        assert failed == {
-            ("mattermost", NotificationStatus.failed, "HTTP 500: boom", None),
-            ("ntfy", NotificationStatus.failed, "HTTP 503: boom", None),
-        }
-
-        await self._run(db_session, _fake_post())
-
-        rows = {(r.channel, r.status) for r in await self._reminders(db_session, dirty_user)}
-        assert rows == {
-            ("mattermost", NotificationStatus.failed),
-            ("ntfy", NotificationStatus.failed),
-            ("mattermost", NotificationStatus.sent),
-        }
 
 
 class TestRetryFailedNotifications:
@@ -1211,7 +1093,6 @@ class TestWorkerFunctionRegistry:
             "process_scheduled_notification",
             "retry_failed_notifications",
             "check_scheduled_notifications",
-            "check_wash_reminders",
             "update_learning_profiles",
         }
         assert func_names == expected

@@ -10,8 +10,9 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.config import get_settings
+from app.models.item import ClothingItem
 from app.models.notification import Notification, NotificationSettings, NotificationStatus
-from app.models.outfit import Outfit, OutfitItem, OutfitStatus
+from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.schedule import Schedule
 from app.models.user import User
 from app.schemas.notification import NotificationChannel
@@ -267,6 +268,18 @@ class NotificationService:
         return True
 
 
+def laundry_summary(items: list[ClothingItem]) -> str | None:
+    """ "2 items need washing: Blue tee, Jeans", naming at most five; None when nothing does."""
+    if not items:
+        return None
+    count = len(items)
+    summary = ", ".join(i.name or i.type for i in items[:5])
+    if count > 5:
+        summary += f" and {count - 5} more"
+    noun = "1 item needs" if count == 1 else f"{count} items need"
+    return f"{noun} washing: {summary}"
+
+
 class NotificationDispatcher:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -355,7 +368,8 @@ class NotificationDispatcher:
         if not outfit:
             raise ValueError("Outfit not found")
 
-        results = await self.deliver(user_id, self._build_outfit_message(outfit, user))
+        laundry = await self._laundry_for(outfit)
+        results = await self.deliver(user_id, self._build_outfit_message(outfit, user, laundry))
         if not results:
             return [
                 NotificationResult(
@@ -453,14 +467,37 @@ class NotificationDispatcher:
                 retryable=False,
             )
 
-        result = await self._send(channel_config, self._build_outfit_message(outfit, user))
+        laundry = await self._laundry_for(outfit)
+        result = await self._send(channel_config, self._build_outfit_message(outfit, user, laundry))
         if result.status == NotificationStatus.sent:
             await self._mark_outfit_sent(outfit, datetime.now(UTC))
         return result
 
     # The day is derived at send time from the outfit's date rather than stored, so a retry that
     # lands after the user's midnight still names the outfit's day correctly.
-    def _build_outfit_message(self, outfit: Outfit, user: User) -> NotificationMessage:
+    async def _laundry_for(self, outfit: Outfit) -> list[ClothingItem]:
+        """What needs washing, for the scheduled (morning) outfit message only.
+
+        Items are flagged once their wears since the last wash reach their wash interval; the
+        scheduled outfit is the one daily message that mentions them, so there is no separate
+        laundry reminder.
+        """
+        if outfit.source != OutfitSource.scheduled:
+            return []
+        result = await self.db.execute(
+            select(ClothingItem)
+            .where(
+                ClothingItem.user_id == outfit.user_id,
+                ClothingItem.needs_wash.is_(True),
+                ClothingItem.is_archived.is_(False),
+            )
+            .order_by(ClothingItem.last_worn_at.desc().nulls_last(), ClothingItem.created_at)
+        )
+        return list(result.scalars().all())
+
+    def _build_outfit_message(
+        self, outfit: Outfit, user: User, laundry: list[ClothingItem] | None = None
+    ) -> NotificationMessage:
         today = get_user_today(user)
         for_tomorrow = outfit.scheduled_for == today + timedelta(days=1)
         day_label, day_phrase = _outfit_day(outfit.scheduled_for, today)
@@ -482,8 +519,10 @@ class NotificationDispatcher:
 
         tip_line = f"Tip: {outfit.style_notes}" if outfit.style_notes else None
         highlight_lines = "\n".join(f"* {h}" for h in highlights) or None
-        body_parts = list(filter(None, [outfit.reasoning, highlight_lines, tip_line]))
-        short_parts = list(filter(None, [outfit.reasoning, tip_line]))
+        laundry_text = laundry_summary(laundry or [])
+        laundry_line = f"Laundry: {laundry_text}" if laundry_text else None
+        body_parts = list(filter(None, [outfit.reasoning, highlight_lines, tip_line, laundry_line]))
+        short_parts = list(filter(None, [outfit.reasoning, tip_line, laundry_line]))
 
         greeting = "Good evening" if for_tomorrow else "Good morning"
         lowered = str(condition or "").lower()
@@ -512,6 +551,7 @@ class NotificationDispatcher:
             lead=outfit.reasoning,
             highlights=highlights,
             tip=outfit.style_notes,
+            laundry=laundry_text,
             url=self.settings.app_link("/dashboard/history"),
             url_label="View Outfit",
             tags=[tag],
