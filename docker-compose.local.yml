@@ -1,0 +1,53 @@
+# Isolated local dev stack with demo data, for checking UI changes on a machine that also runs
+# the production stack. Layered on the regular dev override:
+#
+#   scripts/dev.sh up      # build, start, migrate, seed  ->  http://localhost:3300
+#
+# Differences from docker-compose.dev.yml alone:
+#   - its own project name, so its containers, volumes and network (wardrowbe-dev_*) never touch
+#     the production project's (and never claim the wardrowbe_default network);
+#   - only the frontend is published (on 3300), so it doesn't fight other services for 3000,
+#     5432, 6379, 8000, 80 or 443;
+#   - no Caddy; sign in at /login with the dev login (any email; the seed uses demo@wardrowbe.local).
+
+name: wardrowbe-dev
+
+services:
+  caddy:
+    profiles: ["caddy"]
+
+  postgres:
+    container_name: wardrowbe-dev-db
+    ports: !reset []
+
+  redis:
+    container_name: wardrowbe-dev-redis
+    ports: !reset []
+
+  backend:
+    container_name: wardrowbe-dev-backend
+    ports: !reset []
+    environment:
+      # Dev mode needs DEBUG and no OIDC or forward-auth, whatever the shell exports.
+      OIDC_ISSUER_URL: ""
+      FORWARD_AUTH_SECRET: ""
+      CORS_ORIGINS: '["http://localhost:3300"]'
+
+  frontend:
+    container_name: wardrowbe-dev-frontend
+    ports: !override
+      - "${DEV_FRONTEND_PORT:-3300}:3000"
+    environment:
+      NEXTAUTH_URL: http://localhost:${DEV_FRONTEND_PORT:-3300}
+      DEV_MODE: "true"
+      OIDC_ISSUER_URL: ""
+      FORWARD_AUTH_SECRET: ""
+
+  worker:
+    container_name: wardrowbe-dev-worker
+    environment:
+      OIDC_ISSUER_URL: ""
+      FORWARD_AUTH_SECRET: ""
+
+  image-worker:
+    container_name: wardrowbe-dev-image-worker
