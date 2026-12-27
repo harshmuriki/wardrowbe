@@ -194,7 +194,7 @@ function NoFamilyState() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('feed.title')}</h1>
+        <h1 className="rule-accent text-3xl">{t('feed.title')}</h1>
         <p className="text-muted-foreground">
           {t('feed.subtitle')}
         </p>
@@ -257,7 +257,7 @@ function FeedContent() {
   }
 
   if (memberError) {
-    return <div className="text-center py-8 text-red-500">{te('pageLoad.title')}</div>;
+    return <div className="text-center py-8 text-destructive">{te('pageLoad.title')}</div>;
   }
 
   if (otherMembers.length === 0) {
@@ -265,7 +265,7 @@ function FeedContent() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{t('feed.title')}</h1>
+            <h1 className="rule-accent text-3xl">{t('feed.title')}</h1>
             <p className="text-muted-foreground">
               {t('feed.subtitle')}
             </p>
@@ -301,7 +301,7 @@ function FeedContent() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('feed.title')}</h1>
+          <h1 className="rule-accent text-3xl">{t('feed.title')}</h1>
           <p className="text-muted-foreground">
             {t('feed.subtitle')}
           </p>

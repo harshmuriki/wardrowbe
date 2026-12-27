@@ -138,12 +138,22 @@ describe('zero acceptance rate and rating', () => {
     noData.forEach((key) => expect(screen.queryByText(key)).not.toBeInTheDocument())
   })
 
-  it('dashboard weekly summary shows 0% and not a dash or a bare 0', () => {
+  it('dashboard weekly summary keeps a 0% acceptance tag and a 0 rating', () => {
+    // The rate renders through the acceptedRate message ("{rate}% accepted"); the mocked t()
+    // returns keys, so the tag's presence is what shows a 0 was not treated as missing.
     setAnalytics(0, 0)
     render(<DashboardPage />)
 
-    expect(screen.getByText('0%')).toBeInTheDocument()
-    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.getByText('weeklySummary.acceptedRate')).toBeInTheDocument()
+    expect(screen.getByText('weeklySummary.avgRatingValue')).toBeInTheDocument()
+  })
+
+  it('dashboard weekly summary drops the tags when there is no rate or rating', () => {
+    setAnalytics(null, null)
+    render(<DashboardPage />)
+
+    expect(screen.queryByText('weeklySummary.acceptedRate')).not.toBeInTheDocument()
+    expect(screen.queryByText('weeklySummary.avgRatingValue')).not.toBeInTheDocument()
   })
 })
 

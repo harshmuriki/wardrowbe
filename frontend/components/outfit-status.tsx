@@ -15,11 +15,11 @@ import { cn } from '@/lib/utils';
 const STATUS_ICONS: Record<OutfitStatus, { icon: typeof Clock; className: string }> = {
   pending: { icon: Clock, className: 'text-muted-foreground' },
   sent: { icon: Clock, className: 'text-muted-foreground' },
-  viewed: { icon: Eye, className: 'text-blue-500' },
-  accepted: { icon: ThumbsUp, className: 'text-green-500' },
-  rejected: { icon: ThumbsDown, className: 'text-red-500' },
+  viewed: { icon: Eye, className: 'text-primary' },
+  accepted: { icon: ThumbsUp, className: 'text-success' },
+  rejected: { icon: ThumbsDown, className: 'text-destructive' },
   skipped: { icon: SkipForward, className: 'text-muted-foreground' },
-  expired: { icon: Clock, className: 'text-orange-500' },
+  expired: { icon: Clock, className: 'text-highlight' },
 };
 
 const ALL = 'all';
@@ -30,7 +30,7 @@ export function OutfitWornIcon() {
 
   return (
     <span role="img" aria-label={label} title={label}>
-      <BookmarkCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+      <BookmarkCheck className="h-4 w-4 text-success" aria-hidden="true" />
     </span>
   );
 }

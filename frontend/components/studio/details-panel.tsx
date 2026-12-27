@@ -134,8 +134,8 @@ export function DetailsPanel({
       </div>
 
       {warnings.length > 0 && (
-        <Alert className="border-amber-200 bg-amber-50 text-amber-900">
-          <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <Alert className="border-warning/30 bg-warning/10 text-foreground">
+          <AlertTriangle className="h-4 w-4 text-warning" />
           <AlertDescription>
             <ul className="list-disc pl-4 space-y-1">
               {warnings.map((w) => (

@@ -42,10 +42,10 @@ function StatCard({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="font-display text-3xl font-semibold">{value}</div>
         <p className="text-xs text-muted-foreground flex items-center gap-1">
-          {trend === 'up' && <TrendingUp className="h-3 w-3 text-green-500" />}
-          {trend === 'down' && <TrendingUp className="h-3 w-3 text-red-500 rotate-180" />}
+          {trend === 'up' && <TrendingUp className="h-3 w-3 text-success" />}
+          {trend === 'down' && <TrendingUp className="h-3 w-3 text-destructive rotate-180" />}
           {description}
         </p>
       </CardContent>
@@ -161,7 +161,7 @@ export default function AnalyticsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+          <h1 className="rule-accent text-3xl">{t('title')}</h1>
           <p className="text-muted-foreground">{t('subtitle')}</p>
         </div>
         <LoadingSkeleton />
@@ -171,7 +171,7 @@ export default function AnalyticsPage() {
 
   if (isError || !data) {
     return (
-      <div className="text-center py-8 text-red-500">
+      <div className="text-center py-8 text-destructive">
         {t('loadError')}
       </div>
     );
@@ -182,7 +182,7 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+        <h1 className="rule-accent text-3xl">{t('title')}</h1>
         <p className="text-muted-foreground">{t('subtitle')}</p>
       </div>
 

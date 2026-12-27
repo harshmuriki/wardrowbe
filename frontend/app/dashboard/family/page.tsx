@@ -98,7 +98,7 @@ function NoFamilyView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+        <h1 className="rule-accent text-3xl">{t('title')}</h1>
         <p className="text-muted-foreground">
           {t('subtitle')}
         </p>
@@ -239,7 +239,7 @@ function FamilyView() {
 
   // Without the profile the admin controls cannot be decided, so say so instead of hiding them.
   if (memberError) {
-    return <div className="text-center py-8 text-red-500">{te('pageLoad.title')}</div>;
+    return <div className="text-center py-8 text-destructive">{te('pageLoad.title')}</div>;
   }
 
   const isAdmin = currentMember?.role === 'admin';
@@ -303,7 +303,7 @@ function FamilyView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{family.name}</h1>
+          <h1 className="rule-accent text-3xl">{family.name}</h1>
           <p className="text-muted-foreground">
             {tc('memberCount', { count: family.members.length })}
           </p>
@@ -354,7 +354,7 @@ function FamilyView() {
       {/* Edit Name Dialog */}
       {editingName && (
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 value={newName}

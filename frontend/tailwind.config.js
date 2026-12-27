@@ -17,6 +17,23 @@ module.exports = {
     },
     extend: {
       fontFamily: {
+        // Condensed poster face for page titles and big numbers; Latin only, so CJK falls through
+        // to the same system fonts as the body stack.
+        display: [
+          'var(--font-display)',
+          'ui-sans-serif',
+          'system-ui',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          'Hiragino Kaku Gothic ProN',
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
+          'sans-serif',
+        ],
+        // Italic serif for the wordmark and the odd flourish.
+        script: ['var(--font-script)', 'Georgia', 'serif'],
         // Inter carries no CJK glyphs, so zh/ja/ko fall through to fonts shipped with the OS.
         // Bundling Noto CJK instead would add megabytes and make the Docker build depend on
         // reaching Google Fonts, which a self-hosted build cannot assume.
@@ -83,6 +100,31 @@ module.exports = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        brand: 'hsl(var(--brand))',
+        sidebar: {
+          DEFAULT: 'hsl(var(--sidebar))',
+          foreground: 'hsl(var(--sidebar-foreground))',
+          hover: 'hsl(var(--sidebar-hover))',
+          active: 'hsl(var(--sidebar-active))',
+          'active-foreground': 'hsl(var(--sidebar-active-foreground))',
+        },
+        highlight: {
+          DEFAULT: 'hsl(var(--highlight))',
+          foreground: 'hsl(var(--highlight-foreground))',
+        },
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          foreground: 'hsl(var(--success-foreground))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          foreground: 'hsl(var(--warning-foreground))',
+        },
+      },
+      boxShadow: {
+        // Soft, warm-tinted elevation: a hairline contact shadow plus a wide low-opacity blur.
+        soft: '0 1px 2px hsl(var(--shadow) / 0.06), 0 4px 16px -4px hsl(var(--shadow) / 0.10)',
+        'soft-lg': '0 2px 4px hsl(var(--shadow) / 0.06), 0 12px 32px -8px hsl(var(--shadow) / 0.16)',
       },
       borderRadius: {
         lg: 'var(--radius)',

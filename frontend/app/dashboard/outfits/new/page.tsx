@@ -524,8 +524,8 @@ export default function StudioEditorPage() {
       </div>
 
       {pendingDraft && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 flex items-center justify-between gap-4">
-          <p className="text-sm text-blue-900">
+        <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 flex items-center justify-between gap-4">
+          <p className="text-sm text-foreground">
             {t('new.draft.found')}
           </p>
           <div className="flex gap-2">

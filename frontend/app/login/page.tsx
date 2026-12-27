@@ -49,7 +49,7 @@ function DevLogin({ getCallbackUrl }: { getCallbackUrl: () => string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-md bg-yellow-500/10 border border-yellow-500/20 p-3 text-sm text-yellow-600 dark:text-yellow-400">
+      <div className="rounded-md bg-warning/10 border border-warning/20 p-3 text-sm text-warning">
         {t('devMode')}
       </div>
       <div className="space-y-2">
@@ -62,7 +62,7 @@ function DevLogin({ getCallbackUrl }: { getCallbackUrl: () => string }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           placeholder="dev@example.com"
         />
       </div>
@@ -75,7 +75,7 @@ function DevLogin({ getCallbackUrl }: { getCallbackUrl: () => string }) {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           placeholder={t('namePlaceholder')}
         />
       </div>
@@ -330,12 +330,12 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-md space-y-8 rounded-lg border bg-card p-6 shadow-soft sm:p-8">
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <img src="/logo.svg" alt="Wardrowbe" className="h-16 w-16" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
+          <h1 className="rule-accent text-4xl">{t('title')}</h1>
           <p className="mt-2 text-muted-foreground">
             {t('subtitle')}
           </p>

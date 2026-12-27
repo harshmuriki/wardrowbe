@@ -46,11 +46,11 @@ export function Sidebar() {
 
   return (
     <aside className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
-      <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r bg-card px-6 pb-4">
+      <div className="flex grow flex-col gap-y-5 overflow-y-auto bg-sidebar px-6 pb-4 text-sidebar-foreground">
         <div className="flex h-16 shrink-0 items-center">
           <Link href="/dashboard" className="flex items-center gap-3">
             <img src="/logo.svg" alt={t('brandAlt')} className="h-8 w-8" />
-            <span className="text-xl font-bold">{t('brandName')}</span>
+            <span className="font-script text-3xl italic leading-none">{t('brandName')}</span>
           </Link>
         </div>
         <nav className="flex flex-1 flex-col">
@@ -69,8 +69,8 @@ export function Sidebar() {
                         className={cn(
                           'group flex gap-x-3 rounded-md p-2 text-sm font-semibold leading-6',
                           isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                            ? 'bg-sidebar-active text-sidebar-active-foreground shadow-soft'
+                            : 'text-sidebar-foreground hover:bg-sidebar-hover'
                         )}
                       >
                         <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -82,7 +82,7 @@ export function Sidebar() {
               </ul>
             </li>
             <li>
-              <div className="text-xs font-semibold leading-6 text-muted-foreground">
+              <div className="text-xs font-semibold uppercase leading-6 tracking-widest text-sidebar-foreground/90">
                 {t('settingsSection')}
               </div>
               <ul role="list" className="-mx-2 mt-2 space-y-1">
@@ -99,8 +99,8 @@ export function Sidebar() {
                         className={cn(
                           'group flex gap-x-3 rounded-md p-2 text-sm font-semibold leading-6',
                           isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                            ? 'bg-sidebar-active text-sidebar-active-foreground shadow-soft'
+                            : 'text-sidebar-foreground hover:bg-sidebar-hover'
                         )}
                       >
                         <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />

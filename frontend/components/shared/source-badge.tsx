@@ -17,22 +17,22 @@ export function SourceBadge({ source }: { source: OutfitSource }) {
     on_demand: {
       icon: Zap,
       label: t('onDemand'),
-      className: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+      className: 'bg-highlight/15 text-foreground border-highlight/40',
     },
     manual: {
       icon: Edit3,
       label: t('manual'),
-      className: 'bg-purple-500/10 text-purple-600 border-purple-500/20',
+      className: 'bg-secondary text-secondary-foreground border-border',
     },
     pairing: {
       icon: Zap,
       label: t('pairing'),
-      className: 'bg-violet-500/10 text-violet-600 border-violet-500/20',
+      className: 'bg-highlight/15 text-foreground border-highlight/40',
     },
     external: {
       icon: Bot,
       label: t('external'),
-      className: 'bg-teal-500/10 text-teal-600 border-teal-500/20',
+      className: 'bg-secondary text-secondary-foreground border-border',
     },
   };
 

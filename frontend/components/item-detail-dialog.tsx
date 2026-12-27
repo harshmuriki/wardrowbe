@@ -454,7 +454,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                 >
                   <Heart
                     className={`h-5 w-5 ${
-                      item.favorite ? 'fill-red-500 text-red-500' : 'text-muted-foreground'
+                      item.favorite ? 'fill-highlight text-highlight' : 'text-muted-foreground'
                     }`}
                   />
                 </Button>
@@ -818,7 +818,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   <div className="space-y-2">
                     <Label>{t('type')}</Label>
                     {unrecognizedType && (
-                      <p className="text-xs text-amber-600 dark:text-amber-500">
+                      <p className="text-xs text-warning">
                         {t('unrecognizedType', { value: unrecognizedType })}
                       </p>
                     )}
@@ -955,7 +955,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       )}
                     </div>
                     {unrecognizedType && (
-                      <p className="text-xs text-amber-600 dark:text-amber-500">
+                      <p className="text-xs text-warning">
                         {t('unrecognizedType', { value: unrecognizedType })}
                       </p>
                     )}
@@ -1010,7 +1010,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   <div className="space-y-2 pt-2 border-t">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-sm font-medium">
-                        <Droplets className={`h-4 w-4 ${item.needs_wash ? 'text-amber-500' : 'text-muted-foreground'}`} />
+                        <Droplets className={`h-4 w-4 ${item.needs_wash ? 'text-warning' : 'text-muted-foreground'}`} />
                         {t('view.washStatus')}
                       </div>
                       <div className="flex flex-wrap justify-end gap-2">
@@ -1070,12 +1070,12 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>{t('view.wearsSinceWash', { current: item.wears_since_wash, max: item.effective_wash_interval })}</span>
                         {item.needs_wash && (
-                          <span className="text-amber-500 font-medium">{t('view.needsWashing')}</span>
+                          <span className="text-warning font-medium">{t('view.needsWashing')}</span>
                         )}
                       </div>
                       <Progress
                         value={Math.min((item.wears_since_wash / item.effective_wash_interval) * 100, 100)}
-                        className={`h-2 ${item.needs_wash ? '[&>div]:bg-amber-500' : ''}`}
+                        className={`h-2 ${item.needs_wash ? '[&>div]:bg-warning' : ''}`}
                       />
                       {item.last_washed_at && (
                         <p className="text-xs text-muted-foreground">

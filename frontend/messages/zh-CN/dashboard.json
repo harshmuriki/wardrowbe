@@ -59,9 +59,14 @@
   },
   "weeklySummary": {
     "accepted": "已接受",
+    "acceptedRate": "接受率 {rate}%",
     "avgRatingValue": "平均评分：{rating}/5",
     "outfits": "搭配",
-    "title": "本周"
+    "title": "本周",
+    "trendDown": "比上周少 {count} 套",
+    "trendFlat": "与上周持平",
+    "trendLabel": "最近 {count} 周每周的穿搭数",
+    "trendUp": "比上周多 {count} 套"
   },
   "welcomeBack": "欢迎回来，{name}",
   "welcome": "欢迎，{name}"

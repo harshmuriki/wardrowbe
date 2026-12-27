@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Sparkline } from '@/components/shared/sparkline';
 import {
   Shirt,
   Sparkles,
@@ -101,7 +102,7 @@ function WeatherCard() {
       </CardHeader>
       <CardContent>
         <div className="flex items-baseline gap-2 mb-1">
-          <span className="text-3xl font-bold">{displayValue(weather.temperature, unit)}{tempSymbol(unit)}</span>
+          <span className="font-display text-4xl font-semibold">{displayValue(weather.temperature, unit)}{tempSymbol(unit)}</span>
           <span className="text-muted-foreground text-sm">
             {t('weather.feelsLike', { temp: `${displayValue(weather.feels_like, unit)}°` })}
           </span>
@@ -116,7 +117,7 @@ function WeatherCard() {
           </p>
         )}
         {aiUiEnabled && (
-          <Button size="sm" className="w-full mt-3" asChild>
+          <Button size="sm" variant="highlight" className="w-full mt-4" asChild>
             <Link href="/dashboard/suggest">
               <Sparkles className="h-4 w-4 mr-1" />
               {t('weather.getOutfitSuggestion')}
@@ -181,7 +182,7 @@ function PendingOutfitsCard() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
             {t('pendingOutfits.allCaughtUp')}
           </CardTitle>
         </CardHeader>
@@ -199,7 +200,7 @@ function PendingOutfitsCard() {
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Clock className="h-4 w-4 text-orange-500" />
+            <Clock className="h-4 w-4 text-highlight" />
             {t('pendingOutfits.title')}
             <Badge variant="secondary" className="ml-1">{data?.total || pendingOutfits.length}</Badge>
           </CardTitle>
@@ -247,7 +248,7 @@ function PendingOutfitsCard() {
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => handleReject(outfit.id)}
                 disabled={rejectOutfit.isPending}
                 aria-label={t('pendingOutfits.dismissLabel')}
@@ -257,7 +258,7 @@ function PendingOutfitsCard() {
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-50"
+                className="h-8 w-8 text-success hover:text-success hover:bg-success/10"
                 onClick={() => handleAccept(outfit.id)}
                 disabled={acceptOutfit.isPending}
                 aria-label={t('pendingOutfits.acceptLabel')}
@@ -434,6 +435,7 @@ function NotificationStatusCard() {
   );
 }
 
+/** The dashboard's headline: this week's outfit count, large, with its weekly trend and status tags. */
 function WeeklySummaryCard() {
   const { data: analytics, isLoading } = useAnalytics();
   const t = useTranslations('dashboard');
@@ -441,15 +443,10 @@ function WeeklySummaryCard() {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
-            {t('weeklySummary.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-8 w-16 mb-1" />
-          <Skeleton className="h-4 w-32" />
+        <CardContent className="p-6">
+          <Skeleton className="h-4 w-24 mb-4" />
+          <Skeleton className="h-16 w-24 mb-4" />
+          <Skeleton className="h-6 w-48" />
         </CardContent>
       </Card>
     );
@@ -459,34 +456,52 @@ function WeeklySummaryCard() {
     return null;
   }
 
-  const { wardrobe } = analytics;
+  const { wardrobe, acceptance_trend: trend } = analytics;
+  const weekly = trend.map((week) => week.total);
+  const delta = weekly.length >= 2 ? weekly[weekly.length - 1] - weekly[weekly.length - 2] : null;
+  const rate = wardrobe.acceptance_rate;
 
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium flex items-center gap-2">
-          <TrendingUp className="h-4 w-4" />
-          {t('weeklySummary.title')}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-2xl font-bold">{wardrobe.outfits_this_week}</p>
-            <p className="text-xs text-muted-foreground">{t('weeklySummary.outfits')}</p>
+      <CardContent className="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <TrendingUp className="h-4 w-4" aria-hidden="true" />
+            {t('weeklySummary.title')}
+          </p>
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-7xl font-semibold leading-none text-primary">
+              {wardrobe.outfits_this_week}
+            </span>
+            <span className="text-base text-muted-foreground">{t('weeklySummary.outfits')}</span>
           </div>
-          <div>
-            <p className="text-2xl font-bold">
-              {wardrobe.acceptance_rate != null ? `${wardrobe.acceptance_rate}%` : '-'}
-            </p>
-            <p className="text-xs text-muted-foreground">{t('weeklySummary.accepted')}</p>
+          <div className="flex flex-wrap gap-2">
+            {delta !== null && (
+              <Badge variant={delta > 0 ? 'success' : delta < 0 ? 'warning' : 'secondary'}>
+                {delta > 0
+                  ? t('weeklySummary.trendUp', { count: delta })
+                  : delta < 0
+                    ? t('weeklySummary.trendDown', { count: -delta })
+                    : t('weeklySummary.trendFlat')}
+              </Badge>
+            )}
+            {rate != null && (
+              <Badge variant={rate >= 70 ? 'success' : rate >= 40 ? 'warning' : 'highlight'}>
+                {t('weeklySummary.acceptedRate', { rate })}
+              </Badge>
+            )}
+            {wardrobe.average_rating != null && (
+              <Badge variant="secondary">
+                {t('weeklySummary.avgRatingValue', { rating: wardrobe.average_rating })}
+              </Badge>
+            )}
           </div>
         </div>
-        {wardrobe.average_rating != null && (
-          <p className="text-xs text-muted-foreground mt-2">
-            {t('weeklySummary.avgRatingValue', { rating: wardrobe.average_rating })}
-          </p>
-        )}
+        <Sparkline
+          values={weekly}
+          label={t('weeklySummary.trendLabel', { count: weekly.length })}
+          className="h-16 w-full sm:w-48"
+        />
       </CardContent>
     </Card>
   );
@@ -501,8 +516,8 @@ function InsightsCard() {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium flex items-center gap-2">
             <Lightbulb className="h-5 w-5" />
             {t('insights.title')}
           </CardTitle>
@@ -519,9 +534,9 @@ function InsightsCard() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="text-sm font-medium flex items-center gap-2">
             <Lightbulb className="h-5 w-5" />
             {t('insights.title')}
           </CardTitle>
@@ -565,8 +580,8 @@ function FamilyFeedCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium flex items-center gap-2">
           <HeartHandshake className="h-5 w-5" />
           {t('familyFeed.title')}
         </CardTitle>
@@ -596,8 +611,8 @@ function QuickActionsCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('quickActions.title')}</CardTitle>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium flex items-center gap-2">{t('quickActions.title')}</CardTitle>
         <CardDescription>{t('quickActions.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -634,32 +649,31 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="rule-accent text-3xl">
           {returning ? t('welcomeBack', { name: firstName }) : t('welcome', { name: firstName })}
         </h1>
-        <p className="text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           {t('subtitle')}
         </p>
       </div>
 
-      {/* Top row - Weather + Pending + Next Scheduled */}
-      <div className={`grid gap-4 md:grid-cols-2 ${scheduledOutfits === false ? '' : 'lg:grid-cols-3'}`}>
+      {/* Headline: this week's outfits with their trend */}
+      <WeeklySummaryCard />
+
+      {/* Today: weather, pending suggestions, next scheduled */}
+      <div className={`grid gap-6 md:grid-cols-2 ${scheduledOutfits === false ? '' : 'lg:grid-cols-3'}`}>
         <WeatherCard />
         <PendingOutfitsCard />
         {scheduledOutfits && <NextScheduledCard />}
       </div>
 
-      {/* Second row - Weekly Summary + Notification Status */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <WeeklySummaryCard />
+      {/* Quick actions + notification status */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <QuickActionsCard />
         <NotificationStatusCard />
       </div>
 
-      {/* Third row - Quick Actions + Insights */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <QuickActionsCard />
-        <InsightsCard />
-      </div>
+      <InsightsCard />
 
       {/* Family feed card */}
       <FamilyFeedCard />

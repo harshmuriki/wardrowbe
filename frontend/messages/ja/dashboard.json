@@ -59,9 +59,14 @@
   },
   "weeklySummary": {
     "accepted": "承認済み",
+    "acceptedRate": "採用率 {rate}%",
     "avgRatingValue": "平均評価：{rating}/5",
     "outfits": "コーデ",
-    "title": "今週"
+    "title": "今週",
+    "trendDown": "先週より{count}件少ない",
+    "trendFlat": "先週と同じ",
+    "trendLabel": "過去{count}週間の週ごとのコーデ数",
+    "trendUp": "先週より{count}件多い"
   },
   "welcomeBack": "おかえりなさい、{name}さん",
   "welcome": "ようこそ、{name}さん"

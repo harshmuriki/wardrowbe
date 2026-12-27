@@ -165,7 +165,7 @@ export default function OutfitDetailPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight capitalize">{title}</h1>
+        <h1 className="text-3xl capitalize">{title}</h1>
         <div className="flex flex-wrap items-center gap-2 mt-2">
           <Badge variant="outline" className="capitalize">
             {occasionLabel(outfit.occasion)}
@@ -373,7 +373,7 @@ export default function OutfitDetailPage() {
                   </span>
                   {wear.feedback?.rating && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                      <Star className="h-3 w-3 fill-highlight text-highlight" />
                       {wear.feedback.rating}
                     </div>
                   )}

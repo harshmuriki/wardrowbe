@@ -40,7 +40,7 @@ export function PairingCard({ pairing, onFeedback, onPreview }: PairingCardProps
 
   return (
     <Card className="overflow-hidden h-full flex flex-col">
-      <CardContent className="p-3 flex flex-col flex-1">
+      <CardContent className="p-4 flex flex-col flex-1">
         {/* Header with source badge */}
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
@@ -51,7 +51,7 @@ export function PairingCard({ pairing, onFeedback, onPreview }: PairingCardProps
             {pairing.source === 'external' && (
               <Badge
                 variant="outline"
-                className="bg-teal-500/10 text-teal-600 border-teal-500/20"
+                className="bg-highlight/15 text-foreground border-highlight/40"
               >
                 <Bot className="h-3 w-3 mr-1" />
                 {t('externalBadge')}

@@ -7,50 +7,81 @@
     /* The wider of the two side insets: a centred dialog keeps this much clear on both sides,
        so it never sits under a landscape notch. */
     --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-    --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
-    --card: 0 0% 100%;
-    --card-foreground: 224 71.4% 4.1%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 71.4% 4.1%;
-    --primary: 220.9 39.3% 11%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 220.9 39.3% 11%;
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%;
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 220.9 39.3% 11%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 224 71.4% 4.1%;
-    --radius: 0.5rem;
+    /* Light theme: paler oat cream page, ink-navy text, Coffee Blue primary, Tangerine highlight.
+       Swatches: Oat Cream #E9E5D6, Coffee Blue #2589D8, Tangerine #FF783D. Every text pair below
+       clears WCAG AA (4.5:1); the raw swatch blue and tangerine only carry fills and large type. */
+    --background: 45 37.5% 93.7%;          /* #F5F2E9 */
+    --foreground: 222.2 37.4% 19.4%;       /* #1F2A44 ink */
+    --card: 50 42.9% 97.3%;                /* #FBFAF5 */
+    --card-foreground: 222.2 37.4% 19.4%;
+    --popover: 50 42.9% 97.3%;
+    --popover-foreground: 222.2 37.4% 19.4%;
+    --primary: 208.8 73.6% 41.6%;          /* #1C6DB8, deepened Coffee Blue: 5.3:1 under white text */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 47.4 30.2% 87.6%;         /* #E9E5D6 Oat Cream */
+    --secondary-foreground: 222.2 37.4% 19.4%;
+    --muted: 47.4 30.2% 87.6%;
+    --muted-foreground: 45.7 10.9% 37.8%;  /* #6B6656 */
+    --accent: 47.4 30.2% 87.6%;            /* hover/selected tint for ghost buttons and menu rows */
+    --accent-foreground: 222.2 37.4% 19.4%;
+    --destructive: 2.9 65.1% 49.4%;        /* #D0342C, kept clear of tangerine */
+    --destructive-foreground: 0 0% 100%;
+    --border: 45.6 26.9% 81.8%;            /* #DDD7C4 */
+    --input: 45.6 26.9% 81.8%;
+    --ring: 206.5 70.8% 49.6%;             /* #2589D8 */
+    --brand: 206.5 70.8% 49.6%;            /* raw Coffee Blue for decoration and large type */
+    --highlight: 18.2 100% 62%;            /* #FF783D Tangerine */
+    --highlight-foreground: 222.2 37.4% 19.4%;
+    --success: 145.3 45.2% 32.9%;          /* #2E7A4E */
+    --success-foreground: 0 0% 100%;
+    --warning: 35 100% 30%;                /* #995A00 */
+    --warning-foreground: 0 0% 100%;
+    /* The nav rail is a Coffee Blue panel in light mode, like the reference posters. */
+    --sidebar: 208.8 73.6% 41.6%;
+    --sidebar-foreground: 45 37.5% 93.7%;
+    --sidebar-hover: 208.8 73.6% 36%;
+    --sidebar-active: 45 37.5% 93.7%;
+    --sidebar-active-foreground: 208.8 73.6% 35%;
+    --shadow: 222.2 37.4% 19.4%;           /* ink-tinted, so shadows read warm on cream */
+    --radius: 0.75rem;                     /* 12px cards; md 10px controls; sm 8px chips */
   }
 
   .dark {
     /* Warm dark grays shared with the budget app (#141413 page, #1b1b1a cards, #242422 raised,
-       #ecebe7 text) instead of near-black. */
+       #ecebe7 text) instead of near-black, with the light theme's blue and tangerine lifted. */
     --background: 60 2.6% 7.6%;
     --foreground: 48 11.6% 91.6%;
     --card: 60 1.9% 10.4%;
     --card-foreground: 48 11.6% 91.6%;
     --popover: 60 2.9% 13.7%;
     --popover-foreground: 48 11.6% 91.6%;
-    --primary: 48 11.6% 91.6%;
-    --primary-foreground: 60 2.6% 7.6%;
+    /* Coffee Blue lifted for the dark page (#4C9FE6, 6.5:1 on it) with ink text on fills. */
+    --primary: 207.7 75.5% 60%;
+    --primary-foreground: 216 50% 11.8%;
     --secondary: 60 2.9% 13.7%;
     --secondary-foreground: 48 11.6% 91.6%;
     --muted: 60 2.9% 13.7%;
     --muted-foreground: 45 4.3% 63.5%;
     --accent: 60 2.9% 13.7%;
     --accent-foreground: 48 11.6% 91.6%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 1.4 83.2% 62.5%;        /* #EF5350: readable as text on the dark page */
+    --destructive-foreground: 60 2.6% 7.6%;
     --border: 60 1.6% 18%;
     --input: 60 1.6% 18%;
-    --ring: 45 4.3% 63.5%;
+    --ring: 207.7 75.5% 60%;
+    --brand: 207.7 75.5% 60%;              /* #4C9FE6 */
+    --highlight: 18.7 100% 66.7%;          /* #FF8A55 */
+    --highlight-foreground: 60 2.6% 7.6%;
+    --success: 144.4 42.9% 56.1%;          /* #5FBF86 */
+    --success-foreground: 60 2.6% 7.6%;
+    --warning: 36.9 84.7% 61.6%;           /* #F0B04A */
+    --warning-foreground: 60 2.6% 7.6%;
+    --shadow: 0 0% 0%;
+    --sidebar: 60 1.9% 10.4%;
+    --sidebar-foreground: 48 11.6% 91.6%;
+    --sidebar-hover: 60 2.9% 13.7%;
+    --sidebar-active: 207.7 75.5% 60%;
+    --sidebar-active-foreground: 216 50% 11.8%;
   }
 }
 
@@ -59,9 +90,37 @@
     @apply border-border;
   }
   html, body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     overflow-x: hidden;
     max-width: 100vw;
+  }
+}
+
+@layer base {
+  /* Page titles take the condensed poster face. Its Latin glyphs only: CJK falls through to the
+     system fonts in the stack, where uppercase and tracking do nothing harmful. */
+  h1 {
+    @apply font-display font-semibold uppercase tracking-wide;
+  }
+  ::selection {
+    background: hsl(var(--brand) / 0.25);
+  }
+}
+
+@layer components {
+  /* A short tangerine rule above a section title, after the reference posters' dividers. */
+  .rule-accent::before {
+    content: '';
+    display: block;
+    width: 2rem;
+    height: 3px;
+    margin-bottom: 0.5rem;
+    border-radius: 9999px;
+    background: hsl(var(--highlight));
+  }
+  .text-center .rule-accent::before,
+  .rule-accent.text-center::before {
+    margin-inline: auto;
   }
 }
 

@@ -62,7 +62,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
 
   return (
     <Card className="overflow-hidden h-full flex flex-col">
-      <CardContent className="p-3 flex flex-col flex-1">
+      <CardContent className="p-4 flex flex-col flex-1">
         {/* Header with source badge and status */}
         <div className="flex items-center justify-between mb-2">
           <SourceBadge source={outfit.source} />

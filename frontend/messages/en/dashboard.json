@@ -59,9 +59,14 @@
   },
   "weeklySummary": {
     "accepted": "accepted",
+    "acceptedRate": "{rate}% accepted",
     "avgRatingValue": "Avg rating: {rating}/5",
     "outfits": "outfits",
-    "title": "This Week"
+    "title": "This Week",
+    "trendDown": "{count} fewer than last week",
+    "trendFlat": "Same as last week",
+    "trendLabel": "Outfits per week over the last {count} weeks",
+    "trendUp": "{count} more than last week"
   },
   "welcomeBack": "Welcome back, {name}",
   "welcome": "Welcome, {name}"

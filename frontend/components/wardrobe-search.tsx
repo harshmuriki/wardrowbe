@@ -348,7 +348,7 @@ export function SearchInterpretationChips({
                 chip.tone === 'facet' && 'bg-secondary text-secondary-foreground',
                 chip.tone === 'exclude' && 'border-destructive/40 bg-destructive/10 text-destructive',
                 chip.tone === 'text' && 'bg-muted/60',
-                chip.tone === 'correction' && 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                chip.tone === 'correction' && 'border-warning/40 bg-warning/10 text-foreground'
               )}
             >
               <span className="min-w-0 truncate">{chip.label}</span>

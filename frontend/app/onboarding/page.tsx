@@ -109,7 +109,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
         </div>
       </div>
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">
+        <h1 className="rule-accent text-4xl">
           {t('welcome.greeting', { name: user?.display_name ? `, ${user.display_name.split(' ')[0]}` : '' })}
         </h1>
         <p className="text-muted-foreground mt-2 text-lg">
@@ -194,7 +194,7 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{t('family.title')}</h2>
+        <h2 className="font-display text-3xl font-semibold uppercase tracking-wide">{t('family.title')}</h2>
         <p className="text-muted-foreground mt-1">
           {t('family.description')}
         </p>
@@ -207,7 +207,7 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
           }`}
           onClick={() => setMode('create')}
         >
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2">
             <CardTitle className="text-lg">{t('family.createFamily')}</CardTitle>
             <CardDescription>{t('family.createFamilyDesc')}</CardDescription>
           </CardHeader>
@@ -242,7 +242,7 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
           }`}
           onClick={() => setMode('join')}
         >
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2">
             <CardTitle className="text-lg">{t('family.joinFamily')}</CardTitle>
             <CardDescription>{t('family.joinFamilyDesc')}</CardDescription>
           </CardHeader>
@@ -374,14 +374,14 @@ function LocationStep({
   return (
     <div className="space-y-6 max-w-md mx-auto">
       <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{t('location.title')}</h2>
+        <h2 className="font-display text-3xl font-semibold uppercase tracking-wide">{t('location.title')}</h2>
         <p className="text-muted-foreground mt-1">
           {t('location.description')}
         </p>
       </div>
 
       <Card>
-        <CardContent className="pt-6 space-y-4">
+        <CardContent className="pt-4 space-y-4">
           <Button
             variant="outline"
             className="w-full"
@@ -487,7 +487,7 @@ function PreferencesStep({ onNext, onSkip }: { onNext: () => void; onSkip: () =>
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{t('style.title')}</h2>
+        <h2 className="font-display text-3xl font-semibold uppercase tracking-wide">{t('style.title')}</h2>
         <p className="text-muted-foreground mt-1">
           {t('style.description')}
         </p>
@@ -668,14 +668,14 @@ function UploadStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
   return (
     <div className="space-y-6 max-w-md mx-auto">
       <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{t('firstItem.title')}</h2>
+        <h2 className="font-display text-3xl font-semibold uppercase tracking-wide">{t('firstItem.title')}</h2>
         <p className="text-muted-foreground mt-1">
           {t('firstItem.description')}
         </p>
       </div>
 
       <Card>
-        <CardContent className="pt-6 space-y-4">
+        <CardContent className="pt-4 space-y-4">
           {preview ? (
             <div className="space-y-4">
               <div className="relative aspect-square rounded-lg overflow-hidden bg-white">
@@ -755,12 +755,12 @@ function CompleteStep({ onFinish, completing }: { onFinish: () => void; completi
   return (
     <div className="text-center space-y-6">
       <div className="flex justify-center">
-        <div className="w-24 h-24 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-          <Check className="w-12 h-12 text-green-600 dark:text-green-400" />
+        <div className="w-24 h-24 bg-success/15 rounded-full flex items-center justify-center">
+          <Check className="w-12 h-12 text-success" />
         </div>
       </div>
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t('complete.title')}</h1>
+        <h1 className="rule-accent text-4xl">{t('complete.title')}</h1>
         <p className="text-muted-foreground mt-2 text-lg">
           {t('complete.description')}
         </p>

@@ -159,7 +159,7 @@ function ItemCard({
         </div>
         {item.favorite && (
           <div className="absolute top-2 right-2 z-10">
-            <Heart className="h-4 w-4 fill-red-500 text-red-500" />
+            <Heart className="h-4 w-4 fill-highlight text-highlight" />
           </div>
         )}
         {neverSuggested && (
@@ -171,7 +171,7 @@ function ItemCard({
         )}
         {item.needs_wash && (
           <div className="absolute bottom-2 right-2 z-10">
-            <div className="bg-amber-500/90 text-white rounded-full p-1" title={t('needsWash')}>
+            <div className="bg-warning/90 text-warning-foreground rounded-full p-1" title={t('needsWash')}>
               <Droplets className="h-3.5 w-3.5" />
             </div>
           </div>
@@ -215,7 +215,7 @@ function ItemCard({
         )}
         {isError && (
           <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 p-2">
-            <AlertCircle className="h-6 w-6 text-red-400" />
+            <AlertCircle className="h-6 w-6 text-destructive" />
             <span className="text-white text-xs font-medium text-center">
               {isBackgroundRemovalKind
                 ? t('ai.backgroundRemovalFailed')
@@ -276,7 +276,7 @@ function ItemCard({
           </div>
         )}
       </div>
-      <CardContent className="p-3">
+      <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="font-medium text-sm truncate">{title}</p>
@@ -321,7 +321,7 @@ function ItemCardSkeleton() {
   return (
     <Card className="overflow-hidden">
       <Skeleton className="aspect-square" />
-      <CardContent className="p-3">
+      <CardContent className="p-4">
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-3 w-1/2 mt-1" />
       </CardContent>
@@ -710,7 +710,7 @@ export default function WardrobePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center justify-between sm:justify-start gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+            <h1 className="rule-accent text-3xl">{t('title')}</h1>
             <div className="flex items-center gap-1.5 sm:hidden">
               <Button
                 onClick={() => setExportDialogOpen(true)}

@@ -46,7 +46,7 @@ export function ChannelCard({
   };
   return (
     <Card>
-      <CardContent className="pt-6">
+      <CardContent className="pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">

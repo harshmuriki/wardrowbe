@@ -23,7 +23,7 @@ export default function DashboardError({
   return (
     <div className="space-y-6">
       <Card className="border-destructive/50">
-        <CardContent className="pt-6">
+        <CardContent className="pt-4">
           <div className="flex flex-col items-center text-center py-8">
             <div className="rounded-full bg-destructive/10 p-4 mb-4">
               <AlertTriangle className="w-8 h-8 text-destructive" />

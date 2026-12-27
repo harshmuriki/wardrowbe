@@ -112,7 +112,7 @@ function WeatherCard({ weather, isLoading, temperatureUnit, t }: { weather?: Cur
   if (isLoading) {
     return (
       <Card className="border-muted">
-        <CardContent className="p-6">
+        <CardContent className="p-4">
           <div className="flex items-center gap-4">
             <Skeleton className="h-16 w-16 rounded-full" />
             <div className="space-y-2">
@@ -128,7 +128,7 @@ function WeatherCard({ weather, isLoading, temperatureUnit, t }: { weather?: Cur
   if (!weather) {
     return (
       <Card className="border-dashed">
-        <CardContent className="p-6">
+        <CardContent className="p-4">
           <div className="flex items-center gap-4">
             <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center">
               <MapPin className="h-6 w-6 text-muted-foreground" />
@@ -147,7 +147,7 @@ function WeatherCard({ weather, isLoading, temperatureUnit, t }: { weather?: Cur
 
   return (
     <Card className="overflow-hidden">
-      <CardContent className="p-6">
+      <CardContent className="p-4">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
             <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center text-foreground">
@@ -724,7 +724,7 @@ function SuggestContent() {
     >
       {/* Page header with greeting */}
       <div className="text-center space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{t(getGreetingKey())}</h1>
+        <h1 className="rule-accent text-3xl">{t(getGreetingKey())}</h1>
         <p className="text-muted-foreground">
           {t('subtitle')}
         </p>
@@ -744,7 +744,7 @@ function SuggestContent() {
 
           {/* Main selection card */}
           <Card>
-            <CardContent className="p-6 space-y-6">
+            <CardContent className="p-4 space-y-6">
               {/* Occasion selection */}
               <div className="space-y-3">
                 <h2 className="font-semibold">{t('occasionPrompt')}</h2>
@@ -863,6 +863,7 @@ function SuggestContent() {
               <div className="pt-2">
                 <Button
                   size="lg"
+                  variant="highlight"
                   className="w-full gap-2"
                   onClick={handleGenerate}
                   disabled={!selectedOccasion || isGenerating}
@@ -988,7 +989,7 @@ export default function SuggestPage() {
             <Skeleton className="h-4 w-64 mx-auto" />
           </div>
           <Card>
-            <CardContent className="p-6 space-y-4">
+            <CardContent className="p-4 space-y-4">
               <Skeleton className="h-24 w-full rounded-lg" />
               <Skeleton className="h-10 w-full" />
             </CardContent>

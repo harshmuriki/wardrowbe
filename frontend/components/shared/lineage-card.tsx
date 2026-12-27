@@ -40,7 +40,7 @@ export function LineageCard({ outfit }: LineageCardProps) {
 
   return (
     <Card className="border-muted bg-muted/30">
-      <CardContent className="p-3">
+      <CardContent className="p-4">
         <Link
           href={`/dashboard/outfits/${referenced.id}`}
           className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"

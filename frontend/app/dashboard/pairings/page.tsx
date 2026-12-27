@@ -88,7 +88,7 @@ export default function PairingsPage() {
 
   if (isError) {
     return (
-      <div className="text-center py-8 text-red-500">
+      <div className="text-center py-8 text-destructive">
         {t('loadError')}
       </div>
     );
@@ -99,7 +99,7 @@ export default function PairingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="text-3xl flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>

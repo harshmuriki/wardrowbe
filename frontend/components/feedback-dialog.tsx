@@ -185,8 +185,8 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                 className="h-16 justify-start gap-3"
                 onClick={() => handleWearAnswer(true)}
               >
-                <div className="rounded-full bg-green-100 dark:bg-green-900/30 p-2">
-                  <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                <div className="rounded-full bg-success/15 p-2">
+                  <Check className="h-5 w-5 text-success" />
                 </div>
                 <div className="text-left">
                   <div className="font-medium">{t('yesWoreIt')}</div>
@@ -199,8 +199,8 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                 className="h-16 justify-start gap-3"
                 onClick={() => handleWearAnswer(false)}
               >
-                <div className="rounded-full bg-orange-100 dark:bg-orange-900/30 p-2">
-                  <X className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                <div className="rounded-full bg-highlight/15 p-2">
+                  <X className="h-5 w-5 text-highlight" />
                 </div>
                 <div className="text-left">
                   <div className="font-medium">{t('noWoreSomethingElse')}</div>

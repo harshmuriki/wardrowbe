@@ -77,14 +77,14 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
       {/* Sidebar panel */}
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-[60] flex w-[calc(18rem+env(safe-area-inset-left))] max-w-[85vw] flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-transform duration-300 ease-in-out',
+          'fixed inset-y-0 left-0 z-[60] flex w-[calc(18rem+env(safe-area-inset-left))] max-w-[85vw] flex-col bg-sidebar text-sidebar-foreground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-transform duration-300 ease-in-out',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Close button */}
         <button
           type="button"
-          className="absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] z-10 p-2 text-muted-foreground hover:text-foreground"
+          className="absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] z-10 p-2 text-sidebar-foreground/80 hover:text-sidebar-foreground"
           onClick={onClose}
         >
           <span className="sr-only">{t('closeSidebar')}</span>
@@ -95,7 +95,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
           <div className="flex h-16 shrink-0 items-center">
             <Link href="/dashboard" className="flex items-center gap-3" onClick={onClose}>
               <img src="/logo.svg" alt={t('brandAlt')} className="h-8 w-8" />
-              <span className="text-xl font-bold">{t('brandName')}</span>
+              <span className="font-script text-3xl italic leading-none">{t('brandName')}</span>
             </Link>
           </div>
           <nav className="flex flex-1 flex-col">
@@ -114,8 +114,8 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
                           className={cn(
                             'group flex gap-x-3 rounded-md p-2 text-sm font-semibold leading-6',
                             isActive
-                              ? 'bg-primary text-primary-foreground'
-                              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                              ? 'bg-sidebar-active text-sidebar-active-foreground shadow-soft'
+                              : 'text-sidebar-foreground hover:bg-sidebar-hover'
                           )}
                         >
                           <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
                 </ul>
               </li>
               <li>
-                <div className="text-xs font-semibold leading-6 text-muted-foreground">
+                <div className="text-xs font-semibold uppercase leading-6 tracking-widest text-sidebar-foreground/90">
                   {t('settingsSection')}
                 </div>
                 <ul role="list" className="-mx-2 mt-2 space-y-1">
@@ -145,8 +145,8 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
                           className={cn(
                             'group flex gap-x-3 rounded-md p-2 text-sm font-semibold leading-6',
                             isActive
-                              ? 'bg-primary text-primary-foreground'
-                              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                              ? 'bg-sidebar-active text-sidebar-active-foreground shadow-soft'
+                              : 'text-sidebar-foreground hover:bg-sidebar-hover'
                           )}
                         >
                           <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />

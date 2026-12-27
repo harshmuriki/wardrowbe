@@ -412,9 +412,9 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+        <h1 className="rule-accent text-3xl">{t('title')}</h1>
         <p className="text-muted-foreground">
           {t('subtitle')}
         </p>

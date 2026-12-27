@@ -23,7 +23,7 @@ export function MobileNav() {
   ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
 
   return (
-    <nav data-toast-avoid="" className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
+    <nav data-toast-avoid="" className="fixed bottom-0 left-0 right-0 z-50 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
       <div className="flex h-16 items-stretch">
         {navigation.map((item) => {
           const isActive = item.href === '/dashboard'
@@ -36,12 +36,18 @@ export function MobileNav() {
               title={item.name}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[10px] leading-tight tracking-tight min-[400px]:text-[11px] sm:text-xs sm:tracking-normal',
+                'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[10px] leading-tight tracking-tight min-[400px]:text-[11px] sm:text-xs sm:tracking-normal',
                 isActive
-                  ? 'text-primary'
+                  ? 'font-semibold text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
+              {isActive && (
+                <span
+                  className="absolute inset-x-1/4 top-0 h-[3px] rounded-b-full bg-highlight"
+                  aria-hidden="true"
+                />
+              )}
               <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               {/* keep-all stops CJK labels breaking between characters; hyphens (with lang) split long German compounds at a syllable rather than mid-letter. */}
               <span

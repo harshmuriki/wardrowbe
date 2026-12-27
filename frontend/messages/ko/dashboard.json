@@ -59,9 +59,14 @@
   },
   "weeklySummary": {
     "accepted": "수락됨",
+    "acceptedRate": "수락률 {rate}%",
     "avgRatingValue": "평균 평점: {rating}/5",
     "outfits": "코디",
-    "title": "이번 주"
+    "title": "이번 주",
+    "trendDown": "지난주보다 {count}개 적음",
+    "trendFlat": "지난주와 같음",
+    "trendLabel": "최근 {count}주 동안의 주간 코디 수",
+    "trendUp": "지난주보다 {count}개 많음"
   },
   "welcomeBack": "{name}님, 돌아오셨군요",
   "welcome": "환영해요, {name}님"
